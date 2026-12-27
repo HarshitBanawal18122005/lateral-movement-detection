@@ -16,7 +16,7 @@ from sklearn.metrics import average_precision_score
 from src import config
 
 KEYS = ["user", "day", "hour"]
-MODELS = ["rule", "iforest", "iforest_no_src"]
+MODELS = ["rule", "iforest", "iforest_src"]
 
 
 def join_labels(scores: pd.DataFrame, labels: pd.DataFrame, days: list) -> pd.DataFrame:

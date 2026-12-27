@@ -6,14 +6,20 @@ The forest splits the rows again and again at random values. A strange row is
 cut off from the others after a few splits, a normal row needs many. Fewer
 splits = more suspicious.
 
+It gets only the counts that can show a stolen account: new computers and NTLM
+logins (NTLM accepts a stolen password hash). With all columns it caught less
+than half as many attacks on the validation days, see try_ideas.py. As in the
+rule, new computers count only as far as the logins were successful.
+
 It learns from the training days only, with the attack rows removed.
 Every forest is random, so we train 3 of them (SEEDS in config.py), and
 evaluate.py averages their results.
 
-We also train a second version without `n_users_on_src`. All red-team logins
-come from only four computers, so that column could make the results look
-better than they would be in real life.
+A second version also gets `n_users_on_src`. All red-team logins come from only
+four computers, so that column could make the results look better than they
+would be in real life. The main version does not use it.
 """
+import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
@@ -21,7 +27,11 @@ from src import config
 
 KEYS = ["user", "day", "hour"]      # never used as input: a model could memorise the users
 TREES = 200
-VERSIONS = {"iforest": [], "iforest_no_src": ["n_users_on_src"]}     # name -> columns left out
+NEW = ["n_new_dst", "n_new_rare_dst", "n_new_src", "n_new_pairs", "n_new_src_to_new_dst"]
+VERSIONS = {        # name -> columns the forest gets
+    "iforest": [*NEW, "n_auth_ntlm"],
+    "iforest_src": [*NEW, "n_auth_ntlm", "n_users_on_src"],
+}
 
 
 def training_rows(labels: pd.DataFrame) -> pd.DataFrame:
@@ -32,16 +42,24 @@ def training_rows(labels: pd.DataFrame) -> pd.DataFrame:
     return rows[~is_attack]
 
 
+def to_input(table: pd.DataFrame, columns: list) -> np.ndarray:
+    """The numbers the forest sees. The log keeps a few huge counts from hiding the rest."""
+    values = table[columns].astype("float32")
+    new = [column for column in columns if column in NEW]
+    values[new] = values[new].mul(1 - table["fail_ratio"], axis=0)      # a failed login gives no access
+    return np.log1p(values.to_numpy("float32"))
+
+
 def train(rows: pd.DataFrame, columns: list) -> list:
     """One forest per seed."""
-    values = rows[columns].to_numpy("float32")
+    values = to_input(rows, columns)
     return [IsolationForest(n_estimators=TREES, random_state=seed, n_jobs=-1).fit(values)
             for seed in config.SEEDS]
 
 
 def score(forests: list, features: pd.DataFrame, columns: list) -> pd.DataFrame:
     """One score per forest (score_0, score_1, ...), and `score` = their average."""
-    values = features[columns].to_numpy("float32")
+    values = to_input(features, columns)
     runs = pd.DataFrame({f"score_{seed}": -forest.score_samples(values)     # minus: higher = more suspicious
                          for seed, forest in zip(config.SEEDS, forests)}, index=features.index)
     return features[KEYS].assign(score=runs.mean(axis=1)).join(runs)
@@ -57,8 +75,7 @@ def main() -> None:
 
     config.ensure_dirs()
     rows = training_rows(pd.read_parquet(config.LABELS_FILE))
-    for name, left_out in VERSIONS.items():
-        columns = [column for column in rows if column not in KEYS + left_out]
+    for name, columns in VERSIONS.items():
         forests = train(rows, columns)
         # one day at a time, to save memory
         scores = pd.concat([score(forests, pd.read_parquet(config.features_file(day)), columns)
