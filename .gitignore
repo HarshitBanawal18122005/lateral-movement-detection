@@ -1,0 +1,24 @@
+# Data never goes to GitHub (share processed files via Google Drive)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.parquet
+*.gz
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model checkpoints
+*.pt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
