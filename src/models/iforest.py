@@ -52,6 +52,8 @@ def to_input(table: pd.DataFrame, columns: list) -> np.ndarray:
 
 def train(rows: pd.DataFrame, columns: list) -> list:
     """One forest per seed."""
+    if list(columns) not in VERSIONS.values():
+        raise SystemExit("Wrong columns for the forest. Use a list from iforest.VERSIONS as it is.")
     values = to_input(rows, columns)
     return [IsolationForest(n_estimators=TREES, random_state=seed, n_jobs=-1).fit(values)
             for seed in config.SEEDS]
