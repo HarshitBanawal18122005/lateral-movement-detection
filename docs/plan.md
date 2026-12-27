@@ -6,15 +6,17 @@ Code (written and tested on made-up data):
 - [x] `src/clean.py`: keep only people's logins
 - [x] `src/features.py`: one row per user per hour, with 7-day and 14-day history
 - [x] `src/slow_attack.py`: the same attacks with a pause between two computers
+- [x] `src/evaluate_slow.py`: how slow an attacker must be to avoid detection
 - [x] `run_all.py`: run everything with one command
 
 Still to do:
 - [x] Download `redteam.txt.gz`
-- [ ] Download `auth.txt.gz`
-- [ ] Run everything on the real data and check the numbers
+- [x] Download `auth.txt.gz`
+- [x] Run everything on the real data and check the numbers
+- [ ] Final run, when both detectors are finished: `python -m src.evaluate --final`, then `python -m src.evaluate_slow --final`
 - [ ] Report: Dataset, Features, Method, Slow-attacker experiment (drafted, real numbers still missing)
-- [ ] Create the GitHub repository and add your partner
-- [ ] Share the feature files on Google Drive
+- [x] Create the GitHub repository and add your partner
+- [x] Share the feature files
 
 ## Partner (MacBook)
 - [ ] Install Python and Git, clone the repository
