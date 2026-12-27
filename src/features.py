@@ -76,10 +76,18 @@ def to_events(names: pd.DataFrame, past: Past) -> pd.DataFrame:
     return events
 
 
+def same_person(users: pd.Series) -> pd.Categorical:
+    """Failed Kerberos requests leave out the domain, so "U415@?" is counted as "U415@DOM1"."""
+    names = users.cat.categories.str.replace("@?", "@DOM1", regex=False)
+    codes, kept = pd.factorize(names)
+    return pd.Categorical.from_codes(codes[users.cat.codes], categories=kept)
+
+
 def read_day(day: int, past: Past) -> pd.DataFrame:
     columns = ["time", "user", "src_computer", "dst_computer", "logon_type", "auth_type", "outcome"]
     table = pq.read_table(config.events_file(day), columns=columns, read_dictionary=columns[1:])
-    return to_events(table.unify_dictionaries().to_pandas(), past)
+    names = table.unify_dictionaries().to_pandas()
+    return to_events(names.assign(user=same_person(names["user"])), past)
 
 
 # ---------- Building ----------

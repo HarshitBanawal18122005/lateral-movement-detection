@@ -27,7 +27,7 @@ Days 0 to 3 are a warm-up. They only teach us which computers each user normally
 
 | Column | Type | Meaning |
 |---|---|---|
-| `user` | str | Same as in the event file |
+| `user` | str | Same as in the event file, but `U415@?` (no domain) is counted as `U415@DOM1` |
 | `day` | int | `time // 86400` |
 | `hour` | int | `time // 3600` (hours since the start of the data) |
 | `n_events` | int | Logins in this hour |
