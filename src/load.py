@@ -8,6 +8,7 @@ The full file is far too big for 8 GB of RAM, so we read it piece by piece:
 
 The file is sorted by time, so we stop after the last attack day.
 If the run is interrupted, start it again: finished days are skipped.
+This also works with a copy of a download that is still running.
 """
 import argparse
 import time
@@ -71,7 +72,9 @@ def test(n_lines: int = 2_000_000) -> None:
 
     print(f"Lines read: {read:,}")
     print(f"People's logins kept: {len(events):,} ({100 * len(events) / read:.0f}%)")
-    print(f"Different users: {events['user'].nunique():,}\n")
+    print(f"Different users: {events['user'].nunique():,}")
+    unknown = (events["src_computer"] == "?") | (events["dst_computer"] == "?")
+    print(f"Logins with an unknown computer: {unknown.sum():,}\n")
     print(events.head(5).to_string(index=False), "\n")
     print("Before cleaning:")
     print(raw["auth_orientation"].to_pandas().value_counts().to_string(), "\n")
@@ -157,19 +160,21 @@ def main() -> None:
         if not path.exists():
             raise SystemExit(f"File not found: {path}")
 
-    if args.test:
-        test()
-        return
     last_day = args.last_day
     if last_day is None:
         last_day = pc.max(day_of(read_redteam())).as_py()
     try:
+        if args.test:
+            test()
+            return
         load(last_day)
     except KeyboardInterrupt:
         raise SystemExit("\nStopped. Run the same command again to continue.")
     except OSError as error:
         if "Truncated" in str(error):
-            raise SystemExit("\nauth.txt.gz is incomplete. Please download it again.")
+            raise SystemExit("\nauth.txt.gz stops here, so the download was not complete yet."
+                             "\nFinished days are saved. Copy the file again when more of it has"
+                             "\narrived, then run the same command.")
         raise
     check_attacks(last_day)
 

@@ -19,14 +19,21 @@ Put both in `data/raw/`. Data files are never committed to Git. Do not unzip `au
 
 ## Method
 
-1. Read `auth.txt.gz` in chunks and keep only the days needed.
-2. Remove machine and system accounts.
-3. Build one row per user per hour, plus 7-day and 14-day history.
+1. Read `auth.txt.gz` piece by piece and keep only people's logins, one file per day.
+2. Use days 0 to 3 to learn which computers each user normally uses.
+3. From day 4, build one row per user per hour: new computers, new sources, failed logins, 7-day and 14-day averages and more (see `docs/schema.md`).
 4. Score every row with two detectors:
    - **Rule:** the user reached computers they never used before
-   - **Isolation Forest:** trained on normal days only
+   - **Isolation Forest:** trained on normal rows only
 5. Compare both at 10, 25, 50 and 100 alerts per day.
-6. Spread the attack logins over more days (5x and 20x slower) in a copy of the data, and measure how much detection drops.
+6. Move the attack logins so the attacker waits 1 hour, 6 hours, 1 day, 3 days or 7 days between two computers, and measure how much detection drops.
+
+| Days | Used for |
+|---|---|
+| 0 to 3 | Warm-up |
+| 4 to 7 | Training (attack rows removed) |
+| 8 to 11 | Choosing settings |
+| 12 to 29 | Final test |
 
 An autoencoder is an optional extra.
 
@@ -39,12 +46,15 @@ An autoencoder is an optional extra.
 │   ├── config.py        all paths and settings
 │   ├── load.py          auth.txt.gz -> one file of logins per day
 │   ├── clean.py         keeps only people's logins
+│   ├── features.py      one row of numbers per user per hour
+│   ├── slow_attack.py   the same attacks, by a patient attacker
 │   └── models/          rule, iforest
 ├── notebooks/           analysis and plots
 ├── results/             scores, tables, figures
 ├── report/              final report
 ├── docs/plan.md         tasks for both members
 ├── docs/schema.md       shared data format
+├── run_all.py           runs everything
 └── check_setup.py       setup check
 ```
 
@@ -68,16 +78,17 @@ python check_setup.py
 
 ```bash
 python -m src.load --test     # quick check on the start of the file
-python -m src.load            # full run, needed only once
+python run_all.py             # everything, step by step
 ```
 
-If the full run stops, start it again. Finished days are skipped.
+Single steps can also be run alone: `python -m src.load`, `python -m src.features`, `python -m src.slow_attack`.
+If reading the logins is interrupted, start it again. Finished days are skipped.
 
 ## Limitations
 
 - An attacker who behaves exactly like the real user cannot be detected from login data.
 - All red-team logins come from a small number of computers, so results may look better than they would elsewhere.
-- The slowed-down attacks are made by us, not by a real attacker.
+- The slow attacks are made by us by moving real attack logins to later times. A real patient attacker may behave differently.
 - The data comes from one organisation, so the model must be retrained for another.
 
 ## Ethics

@@ -1,15 +1,20 @@
 # Task Plan
 
 ## Harshit (Windows laptop)
+Code (written and tested on made-up data):
+- [x] `src/load.py`: read `auth.txt.gz` in pieces, one file per day
+- [x] `src/clean.py`: keep only people's logins
+- [x] `src/features.py`: one row per user per hour, with 7-day and 14-day history
+- [x] `src/slow_attack.py`: the same attacks with a pause between two computers
+- [x] `run_all.py`: run everything with one command
+
+Still to do:
+- [x] Download `redteam.txt.gz`
+- [ ] Download `auth.txt.gz`
+- [ ] Run everything on the real data and check the numbers
+- [ ] Report: Dataset, Features, Method, Slow-attacker experiment (drafted, real numbers still missing)
 - [ ] Create the GitHub repository and add your partner
-- [ ] Download `auth.txt.gz` and `redteam.txt.gz`
-- [ ] `src/load.py`: read `auth.txt.gz` in chunks, keep the chosen days
-- [ ] `src/clean.py`: remove machine and system accounts
-- [ ] `src/features.py`: user-hour features with 7-day and 14-day history
-- [ ] Share one day of features on Google Drive, then the rest
-- [ ] `src/slow_attack.py`: spread the attack logins over more days
-- [ ] `run_all.py`: run everything with one command, tested on this laptop
-- [ ] Report: Dataset, Features, Method, Slow-attacker experiment
+- [ ] Share the feature files on Google Drive
 
 ## Partner (MacBook)
 - [ ] Install Python and Git, clone the repository
@@ -20,6 +25,7 @@
 - [ ] `src/models/rule.py`: first-time computer rule
 - [ ] `src/models/iforest.py`: Isolation Forest
 - [ ] Plots and results table (average of 3 runs)
+- [ ] Extra test: the same results without the column `n_users_on_src`
 - [ ] `src/demo.py`: show the top alerts for a chosen day
 - [ ] Report: Problem, Threat model, Results, Limitations
 

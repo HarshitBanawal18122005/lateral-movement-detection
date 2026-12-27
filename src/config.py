@@ -23,9 +23,15 @@ def events_file(day: int) -> Path:
     return PROCESSED / f"events_day{day:02d}.parquet"
 
 
-def features_file(day: int) -> Path:
-    """Processed feature file for one day."""
-    return PROCESSED / f"features_day{day:02d}.parquet"
+def features_file(day: int, wait: int | None = None) -> Path:
+    """Feature file for one day. `wait` picks a slow-attacker version."""
+    folder = PROCESSED if wait is None else slow_folder(wait)
+    return folder / f"features_day{day:02d}.parquet"
+
+
+def slow_folder(wait: int) -> Path:
+    """Files for an attacker who waits `wait` hours between two computers."""
+    return PROCESSED / f"slow_{wait:03d}h"
 
 
 def scores_file(model: str) -> Path:
@@ -45,18 +51,22 @@ AUTH_COLUMNS = [
 REDTEAM_COLUMNS = ["time", "user", "src_computer", "dst_computer"]
 
 # ---------- Loading ----------
-BLOCK_BYTES = 64 * 1024 * 1024  # text read at a time (safe for 8 GB RAM)
+BLOCK_BYTES = 8 * 1024 * 1024   # text read at a time; about 40 pieces wait in memory, so keep it small
 
 # ---------- Features ----------
+WARMUP_DAYS = 4                 # days 0-3 only teach us which computers each user normally uses
 HISTORY_DAYS = [7, 14]          # long windows that catch slow attackers
-
-# ---------- Slow-attacker experiment ----------
-SLOWDOWN = [1, 5, 20]           # 1 = original speed, 20 = 20x slower
+RARE_USERS = 10                 # a computer is "rare" if fewer people than this used it before
+LOGON_TYPES = ["Network", "Interactive", "RemoteInteractive", "Batch", "Service", "Unlock", "NewCredentials"]
+AUTH_TYPES = ["Kerberos", "NTLM", "Negotiate"]
 
 # ---------- Splits (days count from 0; attacks happen on days 1 to 29) ----------
-TRAIN_DAYS = list(range(0, 8))      # attack rows are removed before training
-VAL_DAYS = list(range(8, 12))       # used to choose settings
-TEST_DAYS = list(range(12, 30))     # used once, at the very end
+TRAIN_DAYS = list(range(WARMUP_DAYS, 8))    # attack rows are removed before training
+VAL_DAYS = list(range(8, 12))               # used to choose settings
+TEST_DAYS = list(range(12, 30))             # used once, at the very end
+
+# ---------- Slow-attacker experiment ----------
+WAIT_HOURS = [0, 1, 6, 24, 72, 168]         # pause between two computers; 0 = original speed
 
 # ---------- Evaluation ----------
 ALERT_BUDGETS = [10, 25, 50, 100]   # alerts reviewed per day
