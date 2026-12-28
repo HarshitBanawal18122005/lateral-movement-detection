@@ -60,8 +60,7 @@ def detectors() -> dict:
     rows = iforest.training_rows(pd.read_parquet(config.LABELS_FILE))
     found = {"rule": lambda day: day[KEYS].assign(
         **{f"score_{seed}": rule.score(day) for seed in config.SEEDS})}
-    for name, left_out in iforest.VERSIONS.items():
-        columns = [column for column in rows if column not in KEYS + left_out]
+    for name, columns in iforest.VERSIONS.items():
         forests = iforest.train(rows, columns)
         found[name] = lambda day, forests=forests, columns=columns: iforest.score(forests, day, columns)
     return found
