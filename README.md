@@ -10,6 +10,19 @@ After stealing one account, an attacker logs in to other computers to reach a ta
 
 **Main question: how slow must an attacker be to avoid detection?**
 
+## The app
+
+Open `app/index.html` with a double-click. It needs no installation, no terminal and no internet.
+
+- **Play demo:** the app presents itself in about two minutes: a flight through the city, one attack, the evidence, the slider test and the results. The key D starts it too, Space pauses it, Escape stops it. `app/index.html?demo` starts it at once.
+- **Alerts:** the network as a city. Every building is a computer, and the more people use it, the taller it is. The design of a building, its windows, the trees and the cars have no meaning. Drag to turn the city, scroll to zoom, and click a building to fly to it. Press play to watch one hour, then open the evidence to see every login and how the score was calculated. "Show the real attacks" reveals which alerts were right, and what was missed.
+- **Try an attack:** be the attacker. Choose how many computers to reach and how long to wait, and see if the rule raises an alert.
+- **Results:** the final test.
+
+The app measures how fast your graphics card is and lowers the sharpness if it has to. If the city is slow, turn on graphics acceleration in the settings of the browser and restart it. `app/index.html?speed` shows the pictures per second.
+
+The app shows results that this project has already calculated, for days 8 to 29. It does not watch a live network. Scores that are equal are put in random order, so the app shows the first of the three runs, the same one as `src/demo.py`. The Results page shows the averages.
+
 ## Results
 
 Final test on days 12 to 29, with 50 alerts per day (average of 3 runs):
@@ -72,7 +85,9 @@ Put both in `data/raw/`. Data files are never committed to Git. Do not unzip `au
 │   ├── missed.py        why attacks were missed
 │   ├── plots.py         figures and results table
 │   ├── edge.py          size and speed on a laptop
-│   └── demo.py          shows the alerts of one day
+│   ├── demo.py          shows the alerts of one day
+│   └── export_app.py    writes the data files for the app
+├── app/                 the app: open index.html
 ├── results/             scores, tables, figures
 ├── docs/plan.md         tasks for both members
 ├── docs/schema.md       shared data format
@@ -109,6 +124,7 @@ python -m src.evaluate_slow --final   # final test: slow attackers
 python -m src.missed                  # why attacks were missed
 python -m src.plots --final           # figures
 python -m src.demo --day 12 --final   # the alerts of one day
+python -m src.export_app              # data files for the app (they are already in the repository)
 ```
 
 Single steps can also be run alone: `python -m src.load`, `python -m src.features`, `python -m src.slow_attack`.

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lateral movement detector</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230c1424'/><path d='M3 12Q6 3 12 5' fill='none' stroke='%23ff5058' stroke-width='2'/><circle cx='12.5' cy='5' r='2' fill='%23ff5058'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="city">
+
+<header class="bar">
+  <strong>Lateral movement detector</strong>
+  <nav aria-label="Pages">
+    <button type="button" data-page="city">Alerts</button>
+    <button type="button" data-page="try">Try an attack</button>
+    <button type="button" data-page="results">Results</button>
+    <i id="mark"></i>
+  </nav>
+  <div class="controls">
+    <button type="button" class="go" id="demo">Play demo</button>
+    <div class="stepper">
+      <button type="button" id="dayBack" aria-label="Day before"><svg width="8" height="12"><path d="M6.5 1 1.5 6l5 5"/></svg></button>
+      <select id="day" aria-label="Day"></select>
+      <button type="button" id="dayNext" aria-label="Next day"><svg width="8" height="12"><path d="m1.5 1 5 5-5 5"/></svg></button>
+    </div>
+    <label class="pick" id="modelBox"><span>Detector</span>
+      <select id="model"><option value="0">Rule</option><option value="1">Isolation Forest</option></select></label>
+    <label class="pick"><span>Alerts a day</span>
+      <select id="limit"><option>10</option><option>25</option><option selected>50</option><option>100</option></select></label>
+  </div>
+</header>
+
+<main>
+  <section id="city" aria-label="The network as a city">
+    <canvas id="canvas" aria-label="3D city. Every building is a computer. Drag to turn it, scroll to zoom, click a building to fly to it."></canvas>
+    <div id="pins" aria-hidden="true"></div>
+    <div class="headline" id="headline"></div>
+    <div class="tip" id="tip" aria-hidden="true"></div>
+    <div class="panel" id="panel">
+      <div class="pager">
+        <button type="button" id="alertBack" aria-label="Alert before"><svg width="8" height="12"><path d="M6.5 1 1.5 6l5 5"/></svg></button>
+        <span id="place"></span>
+        <button type="button" id="alertNext" aria-label="Next alert"><svg width="8" height="12"><path d="m1.5 1 5 5-5 5"/></svg></button>
+      </div>
+      <h2><span id="who"></span><span id="clock"></span></h2>
+      <dl><dt id="newCount"></dt><dd id="newText"></dd><dt id="rareCount"></dt><dd id="rareText"></dd></dl>
+      <div class="player">
+        <button type="button" id="play" aria-label="Play this hour"></button>
+        <svg id="track" role="slider" tabindex="0" aria-label="Time in this hour" aria-valuemin="0" aria-valuemax="60"></svg>
+      </div>
+      <button type="button" class="main" id="open">See the evidence</button>
+    </div>
+    <button type="button" class="second back" id="whole">Whole city</button>
+    <p class="note" id="noCity" hidden>This browser cannot draw the 3D city. Everything else still works: open the evidence, Try an attack or Results.</p>
+  </section>
+
+  <section id="evidence" aria-label="Evidence">
+    <aside>
+      <div class="tabs" id="tabs"></div>
+      <div class="row head"><span></span><span>Account</span><span>Hour</span><span>New</span><span>Rare</span><span>Score</span><span></span></div>
+      <div class="list" id="list"></div>
+      <div class="foot">
+        <label for="reveal">Show the real attacks</label>
+        <button type="button" role="switch" id="reveal" class="switch" aria-checked="false"><i></i></button>
+        <p id="revealText"></p>
+      </div>
+    </aside>
+    <article id="case">
+      <div class="title"><div><h1 id="caseTitle"></h1><p id="caseText"></p></div>
+        <button type="button" class="second" id="toCity">Show it on the city</button></div>
+      <p class="verdict" id="verdict"></p>
+      <div class="formula" id="formula"></div>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+      <div class="strip" id="strip"></div>
+    </article>
+  </section>
+
+  <section id="try" aria-label="Try an attack">
+    <h1>Now you are the attacker</h1>
+    <p class="lead">You have a stolen password. How slowly must you move so that the rule does not see you?</p>
+    <div class="lab">
+      <form id="sliders">
+        <label>Computers to reach<output id="outCount"></output><input type="range" id="inCount" min="1" max="24" step="any" value="16"></label>
+        <label>Time between logins<output id="outGap"></output><input type="range" id="inGap" min="1" max="60" step="any" value="1"></label>
+        <label>Logins that fail<output id="outFail"></output><input type="range" id="inFail" min="0" max="90" step="any" value="0"></label>
+        <div class="answer" aria-live="polite"><strong id="answer"></strong><p id="answerText"></p></div>
+      </form>
+      <div class="hours"><h2>Score in each hour</h2><div id="hoursChart"></div></div>
+    </div>
+    <p class="small" id="tryNote"></p>
+  </section>
+
+  <section id="results" aria-label="Results"><div class="page" id="resultsPage"></div></section>
+</main>
+
+<div class="slow" id="slow" role="status" hidden><p><b>This browser is not using the graphics chip, so the city is slow.</b> Open the browser settings, search for "graphics acceleration", turn it on and restart the browser.</p><button type="button" class="second" id="slowClose">Close</button></div>
+
+<div class="caption" id="caption" aria-live="polite"><p id="captionText"></p></div>
+
+<p class="loading" id="loading" role="status" hidden></p>
+
+<script>var DATA = { days: {} };</script>
+<script src="data/computers.js"></script>
+<script src="data/results.js"></script>
+<script src="lib/three.js"></script>
+<script src="lib/lenis.js"></script>
+<script src="js/night.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/city.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/app.js"></script>
+<script src="js/demo.js"></script>
+</body>
+</html>

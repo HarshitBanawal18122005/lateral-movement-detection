@@ -35,7 +35,8 @@ Still to do:
 - [x] Agree on `docs/schema.md`
 - [x] Choose the training, validation and test days
 - [ ] Review each other's code before merging
-- [ ] Practise the final demo
+- [x] The app in `app/`: city, evidence, try an attack, results
+- [ ] Practise the final demo with the app
 
 ## Optional
 - [ ] Autoencoder as a third detector
