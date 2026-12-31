@@ -2,7 +2,7 @@
 
 Cyberlab Student Project Guide, Corporate Office sector. Level: Harder. Type: Detect.
 
-By Harshit Banawal and Palak.
+By Harshit Banawal and Palak Singh.
 
 ## Goal
 
