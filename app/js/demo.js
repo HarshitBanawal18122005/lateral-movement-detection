@@ -106,7 +106,7 @@ async function script(run) {
   // ---------- The end ----------
   document.body.classList.add('ending'); chosen = -1; go('city'); chooseList('alerts', 5); clock = 3600; played = true; moveArcs(); drawPanel(); choosePins();
   city.travel([{ az: 10, el: 10, r: 95, x: 0, y: 11, z: 0 }, { az: -20, el: 13, r: 150, x: 0, y: 9, z: 0 }, { az: -56, el: 19, r: 215, x: 2, y: 5, z: 0 }], 9000, true);
-  await tell('Lateral movement detector. A cyberlab project by Harshit Banawal and Palak.', run, 5200);
+  await tell('Lateral movement detector. A cyberlab project by Harshit Banawal and Palak Singh.', run, 5200);
   city.drift(2); await wait(60000, run);
 }
 
