@@ -13,27 +13,27 @@ Still to do:
 - [x] Download `redteam.txt.gz`
 - [x] Download `auth.txt.gz`
 - [x] Run everything on the real data and check the numbers
-- [ ] Final run, when both detectors are finished: `python -m src.evaluate --final`, then `python -m src.evaluate_slow --final`
-- [ ] Report: Dataset, Features, Method, Slow-attacker experiment (drafted, real numbers still missing)
+- [x] Final run, when both detectors are finished: `python -m src.evaluate --final`, then `python -m src.evaluate_slow --final`
+- [x] Report: Dataset, Features, Method, Slow-attacker experiment
 - [x] Create the GitHub repository and add your partner
 - [x] Share the feature files
 
 ## Partner (MacBook)
-- [ ] Install Python and Git, clone the repository
-- [ ] Download only `redteam.txt.gz`
-- [ ] Summarise it: attack days, number of users, number of events
-- [ ] `src/labels.py`: create the label file
-- [ ] `src/evaluate.py`: recall at each alert limit, precision, false alerts per day, PR-AUC, detection delay
-- [ ] `src/models/rule.py`: first-time computer rule
-- [ ] `src/models/iforest.py`: Isolation Forest
-- [ ] Plots and results table (average of 3 runs)
-- [ ] Extra test: the same results without the column `n_users_on_src`
-- [ ] `src/demo.py`: show the top alerts for a chosen day
-- [ ] Report: Problem, Threat model, Results, Limitations
+- [x] Install Python and Git, clone the repository
+- [x] Download only `redteam.txt.gz`
+- [x] Summarise it: attack days, number of users, number of events
+- [x] `src/labels.py`: create the label file
+- [x] `src/evaluate.py`: recall at each alert limit, precision, false alerts per day, PR-AUC, detection delay
+- [x] `src/models/rule.py`: first-time computer rule
+- [x] `src/models/iforest.py`: Isolation Forest
+- [x] Plots and results table (average of 3 runs)
+- [x] Extra test: the same results without the column `n_users_on_src`
+- [x] `src/demo.py`: show the top alerts for a chosen day
+- [x] Report: Problem, Threat model, Results, Limitations
 
 ## Together
-- [ ] Agree on `docs/schema.md`
-- [ ] Choose the training, validation and test days
+- [x] Agree on `docs/schema.md`
+- [x] Choose the training, validation and test days
 - [ ] Review each other's code before merging
 - [ ] Practise the final demo
 
