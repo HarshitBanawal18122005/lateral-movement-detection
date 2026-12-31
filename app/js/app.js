@@ -3,7 +3,7 @@
 'use strict';
 
 const DAYS = Array.from({ length: 22 }, (_, i) => 8 + i);
-const MODEL_KEYS = ['rule', 'iforest'];
+const MODEL_KEYS = ['rule', 'iforest', 'source'];         // 'source' looks for the hacked computer, see src/models/source.py
 const FLIGHT = 0.75;                     // seconds an arc needs to fly
 const PLAY_SECONDS = 9.5;                // one hour is played in this time
 const START = -FLIGHT / PLAY_SECONDS * 3600;
@@ -14,7 +14,8 @@ const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const day = () => DATA.days[state.day];
 const item = () => items[state.place];
-const cutOff = () => day().scores[MODEL_KEYS[state.model]][state.limit - 1];
+const bySource = () => state.model === 2;                 // its alerts cover a whole day, the others one hour
+const cutOff = () => bySource() ? 0 : day().scores[MODEL_KEYS[state.model]][state.limit - 1];
 const smooth = () => calmMotion.matches ? 'auto' : 'smooth';
 
 /* Runs f at most once per picture, however often it is asked for. */
@@ -67,6 +68,7 @@ function loadNeighbours() {
 // ---------- Choosing an alert ----------
 
 function listOf(kind) {
+  if (bySource()) return day().sources.filter(s => kind === 'alerts' ? s.time >= 0 : s.time < 0);
   const rank = h => h.rank[state.model];
   return day().hours.filter(h => kind === 'alerts' ? rank(h) <= state.limit : h.real && rank(h) > state.limit)
     .sort((a, b) => rank(a) - rank(b));
@@ -86,10 +88,10 @@ function chooseItem(place, newList) {
   if (state.view === 'city' && !newList) play();
 }
 function showRoutes(turn) {
-  if (!item()) { rows = []; sources = []; city?.clearRoutes(); city?.touch(); buildTrack(); return; }
-  rows = rowsOf(item(), state.reveal);
+  if (!item()) { rows = []; sources = []; city?.clearRoutes(); city?.touch(); buildTrack(); if (turn) wholeCity(); return; }
+  rows = bySource() ? item().rows.filter(r => r[2] === NEW || state.reveal) : rowsOf(item(), state.reveal);
   sources = sourcesOf(rows.filter(r => r[2] === NEW).length ? rows.filter(r => r[2] === NEW) : rows);
-  city?.setRoutes(rows.map(r => ({ src: r[3][0][2], dst: r[0], worked: r[3][0][1], isNew: r[2] === NEW })));
+  city?.setRoutes(rows.map(r => ({ src: r[3][0][2], dst: r[0], worked: r[3][0][1], isNew: r[2] === NEW && (!bySource() || r[1] < RARE) })));
   buildTrack();
   if (turn) wholeCity();
 }
@@ -123,12 +125,14 @@ function moveArcs() {
 
 function drawAll(from) {
   document.body.classList.toggle('revealed', state.reveal);
+  document.body.classList.toggle('source', bySource());
   $('day').value = state.day; $('model').value = state.model; $('limit').value = state.limit;
   $('dayBack').disabled = state.day === DAYS[0];
   $('dayNext').disabled = state.day === DAYS.at(-1);
   if (state.view === 'city') { drawPanel(); drawHeadline(); choosePins(); }
   if (state.view === 'evidence') drawCase(from === 'city' ? 480 : 60);
   if (state.view === 'try') drawTry(state.day, state.limit);
+  if (state.view === 'machines') drawMachines();
   if (state.view === 'results') drawResults();
   document.body.dataset.view = state.view;              // only now, so that a page is ready before it moves in
   document.querySelectorAll('.bar nav button').forEach(b => {
@@ -147,9 +151,15 @@ function sourceText() {
   if (!sources.length) return 'by logging in on the computers themselves';
   return sources.length === 1 ? `all from computer ${nameOf(sources[0])}` : `from ${sources.length} computers`;
 }
+function sourceHeadline(it) {
+  const all = day().sources.filter(s => s.time >= 0).length;
+  if (!it) return `<h1>${state.list === 'missed' ? 'Nothing was missed' : 'A quiet day'}</h1><p>${state.list === 'missed' ? 'Every attack of this day got an alert.' : 'No computer did anything unusual enough for an alert.'}</p>`;
+  if (!played) return `<h1>Which computer is hacked?</h1><p>This detector watches where the logins come from. ${it.time >= 0 ? `It gave ${all} ${plural(all, 'alert', 'alerts')} on this day.` : 'This one was missed.'}</p>`;
+  return `<h1>${sourceTitle(it)}</h1><p>${it.time >= 0 ? `The alert came at ${dayTime(it.time)}. Disconnect ${it.user} from the network first.` : 'That was not enough for an alert.'}</p>`;
+}
 let headline = '';
 function drawHeadline() {
-  const it = item(), next = played && it
+  const it = item(), next = bySource() ? sourceHeadline(it) : played && it
     ? `<h1>${headlineOf(it)}</h1><p>${it.new ? (it.new === 1 ? `Day ${state.day}, ${hourText(it.hour)}, ${sources.length ? `from computer ${nameOf(sources[0])}` : 'on the computer itself'}.` : `All in one hour, ${sourceText()}.`) : `It made ${whole(it.logins)} ${plural(it.logins, 'login', 'logins')} in this hour. The pale lines show some of them.`}</p>`
     : `<h1>${whole(computersSoFar())} computers in one network</h1><p>Every building is a computer. The more people use it, the taller it stands.</p>`;
   if (next === headline) return;
@@ -161,18 +171,26 @@ function drawPanel() {
   const it = item();
   $('alertBack').disabled = $('alertNext').disabled = items.length < 2;
   $('play').disabled = $('open').disabled = !it;
-  if (!it) { say('place', 'No missed attacks'); return; }
+  $('panel').classList.toggle('empty', !it);
+  if (!it) { say('place', state.list === 'missed' ? 'No missed attacks' : 'No alert on this day'); say('who', ''); say('clock', `Day ${state.day}`); return; }
+  say('open', bySource() && it.time >= 0 ? 'What to do now' : 'See the evidence');
   const minutes = clamp(clock / 60, 0, 60), here = second => clock >= 3600 || second <= clock;
   let all = 0, rare = 0;
   for (const r of rows) if (r[2] === NEW && here(r[3][0][0])) { all++; if (r[1] < RARE) rare++; }
   say('place', `${state.list === 'alerts' ? 'Alert' : 'Missed attack'} ${state.place + 1} of ${items.length}`);
   say('who', shortUser(it.user));
   $('who').classList.toggle('real', state.reveal && it.real);
-  say('clock', `Day ${state.day}, ${minutes >= 60 ? clockTime(it.hour + 1) : `${it.hour}:${String(Math.floor(minutes)).padStart(2, '0')}`}`);
+  if (bySource()) say('clock', `Day ${state.day}, ${dayTime(minutes / 60 * 86400)}`);
+  else say('clock', `Day ${state.day}, ${minutes >= 60 ? clockTime(it.hour + 1) : `${it.hour}:${String(Math.floor(minutes)).padStart(2, '0')}`}`);
   say('newCount', all);
-  say('newText', `${plural(all, 'computer', 'computers')} new to ${shortUser(it.user)}`);
+  say('newText', bySource() ? `${plural(all, 'computer', 'computers')} it had never reached` : `${plural(all, 'computer', 'computers')} new to ${shortUser(it.user)}`);
   say('rareCount', rare);
   say('rareText', 'of them almost nobody uses');
+  if (bySource()) {
+    const now = it.time >= 0 && clock * 24 >= it.time;
+    $('panel').classList.toggle('alarm', now);
+    if (it.time >= 0) say('place', now ? `Alert at ${dayTime(it.time)}` : `Alert ${state.place + 1} of ${items.length}`);
+  } else $('panel').classList.remove('alarm');
   const wanted = playing ? 'pause' : 'play';
   if ($('play').dataset.shows !== wanted) {
     $('play').dataset.shows = wanted;
@@ -192,13 +210,24 @@ function buildTrack() {
   const it = item(), k = rem(), w = trackWidth = $('track').getBoundingClientRect().width || 300, y = 14 * k;
   $('track').innerHTML = !it ? '' : line(0, y, w, y, INK, 'stroke-width="1.2"')
     + rows.map(r => rect(r[3][0][0] / 3600 * (w - 2), 5 * k, 2, 18 * k, r[2] === NEW ? RED : INK, 'class="tick"')).join('')
+    + (bySource() && it.time >= 0 ? rect(it.time / 86400 * (w - 2) - 1, 0, 3, 28 * k, INK) + text(clamp(it.time / 86400 * w, 60 * k, w - 60 * k), 37 * k, `alert ${dayTime(it.time)}`, `class="bold" ${middle}`) : '')
     + rect(0, 0, 3, 28 * k, INK, 'class="hand"')
-    + text(0, 37 * k, clockTime(it.hour), 'class="soft"') + text(w, 37 * k, clockTime(it.hour + 1), `class="soft" ${end}`);
+    + text(0, 37 * k, bySource() ? '0:00' : clockTime(it.hour), 'class="soft"') + text(w, 37 * k, bySource() ? '24:00' : clockTime(it.hour + 1), `class="soft" ${end}`);
   ticks = [...$('track').querySelectorAll('.tick')].map(shape => ({ shape, on: null }));
   hand = $('track').querySelector('.hand');
 }
 
 function drawTabs() {
+  if (bySource()) {
+    const alerts = listOf('alerts'), missed = listOf('missed'), right = alerts.filter(s => s.real), logins = [...right, ...missed].reduce((n, s) => n + s.attackLogins, 0);
+    $('tabs').innerHTML = ['alerts', 'missed'].filter(kind => kind === 'alerts' || state.reveal).map(kind =>
+      `<button type="button" data-list="${kind}" aria-pressed="${state.list === kind}">${kind === 'alerts' ? `${alerts.length} ${plural(alerts.length, 'alert', 'alerts')}` : `${missed.length} missed`}</button>`).join('');
+    $('reveal').setAttribute('aria-checked', state.reveal);
+    $('revealText').textContent = !state.reveal ? 'Guess first, then switch it on.' : !logins ? 'There was no attack on this day.'
+      : right.length ? `${right.length} of ${alerts.length} ${plural(alerts.length, 'alert', 'alerts')} is right. ${whole(right.reduce((n, s) => n + s.attackLogins, 0))} of ${whole(logins)} attack logins came from this computer.`
+        : `Missed. ${whole(logins)} attack ${plural(logins, 'login', 'logins')} on this day, and no alert for the computer behind ${plural(logins, 'it', 'them')}.`;
+    return logins;
+  }
   const attacks = day().hours.filter(h => h.real).length, caught = listOf('alerts').filter(h => h.real).length, missed = attacks - caught;
   $('tabs').innerHTML = ['alerts', 'missed'].filter(kind => kind === 'alerts' || state.reveal).map(kind =>
     `<button type="button" data-list="${kind}" aria-pressed="${state.list === kind}">${kind === 'alerts' ? `${state.limit} alerts` : `${missed} missed`}</button>`).join('');
@@ -210,7 +239,14 @@ function drawTabs() {
 }
 function drawList() {
   const attacks = drawTabs(), m = state.model;
-  document.querySelector('aside').classList.toggle('wide', state.list === 'missed');
+  document.querySelector('aside').classList.toggle('wide', state.list === 'missed' && !bySource());
+  $('head').innerHTML = (bySource() ? ['', 'Computer', 'Alert', 'Rare', 'Usual', '', ''] : ['', 'Account', 'Hour', 'New', 'Rare', 'Score', '']).map(t => `<span>${t}</span>`).join('');
+  if (bySource()) {
+    $('list').innerHTML = items.map((s, i) => `<button type="button" class="row" data-place="${i}" style="--n:${i}"><span>${i + 1}</span><b>${s.user}</b><span>${s.time >= 0 ? dayTime(s.time) : 'none'}</span><span>${s.count}</span><span>${s.usual}</span><span></span>${s.real ? '<i></i>' : '<span></span>'}</button>`).join('')
+      || `<p>${state.list === 'missed' ? (attacks ? 'None. The computer behind the attack got an alert.' : 'There was no attack on this day.') : 'No alert. No computer did anything unusual enough on this day.'}</p>`;
+    markRow();
+    return;
+  }
   // all scores of 0 share the last places in random order, so their place says nothing
   $('list').innerHTML = items.map((h, i) => `<button type="button" class="row" data-place="${i}" style="--n:${Math.min(i, 40)}">
       <span>${m === 0 && h.score[0] === 0 ? '' : whole(h.rank[m])}</span><b title="${h.user}">${shortUser(h.user)}</b><span>${clockTime(h.hour)}</span><span>${h.new}</span><span>${h.rare}</span>
@@ -229,6 +265,11 @@ function markRow(way = 'auto') {
 /* One sentence on why the detector was right or wrong. Only shown once the real attacks are revealed. */
 function verdictText(it) {
   if (!state.reveal) return '';
+  if (bySource()) {
+    if (it.time < 0) return `This real attack was missed: ${whole(it.attackLogins)} ${plural(it.attackLogins, 'login', 'logins')} with ${it.attackAccounts} stolen ${plural(it.attackAccounts, 'account', 'accounts')}. The computer reached too few new and rare computers.`;
+    if (!it.real) return 'The attack list does not name this computer. The alert was a false one.';
+    return `This is the attacker's computer. ${whole(it.attackLogins)} attack logins came from it on this day, and ${whole(it.attackAfter)} of them came after the alert.`;
+  }
   const alert = it.rank[state.model] <= state.limit;
   if (alert) return it.real ? 'This is a real attack, and it got an alert.' : 'This is normal work. The alert was a false one.';
   if (state.model === 1) return `This real attack was missed. The forest put it in place ${whole(it.rank[1])} of the day, and only the first ${state.limit} are checked.`;
@@ -240,7 +281,16 @@ function verdictText(it) {
 function drawCase(wait) {                              // wait: when the logins start to appear, in ms; nothing moves without it
   const it = item();
   $('case').style.visibility = it ? '' : 'hidden';
+  $('todo').hidden = !(it && bySource() && it.time >= 0);
   if (!it) return;
+  if (bySource()) {
+    $('caseTitle').textContent = sourceTitle(it);
+    $('caseText').textContent = it.time >= 0 ? `Day ${state.day}, alert at ${dayTime(it.time)}. The logins of the whole day are shown below.` : `Day ${state.day}, no alert.`;
+    $('verdict').textContent = verdictText(it); $('verdict').classList.toggle('normal', !it.real);
+    drawSource(it, rows, state.day, calmMotion.matches ? undefined : wait);
+    if (wait && wait < 400 && !calmMotion.matches) $('case').animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    return;
+  }
   $('caseTitle').textContent = headlineOf(it);
   $('caseText').textContent = `Day ${state.day}, ${hourText(it.hour)}, ` + (it.new ? sourceText() : `${whole(it.logins)} ${plural(it.logins, 'login', 'logins')} to ${it.dst} ${plural(it.dst, 'computer', 'computers')}`);
   $('verdict').textContent = verdictText(it);
@@ -263,7 +313,7 @@ function choosePins() {
   const wanted = new Map(), k = rem(), show = (c, dx, dy, more) => { if (!wanted.has(c)) wanted.set(c, { dx, dy, more }); };
   if (chosen >= 0) show(chosen, 30, -26, demo.on && chosen === sources[0] ? 'the attacker' : people(day().people[chosen]));
   if (clock <= START + 1) { const top = city.tallest(); if (chosen < 0 && !demo.on) show(top, 26, -30, people(day().people[top])); }
-  else if (sources.length) show(sources[0], 34, 40, state.reveal && item().real && DATA.computers.redTeam.includes(sources[0]) ? 'the attacker' : 'the source');
+  else if (sources.length) show(sources[0], 34, 40, state.reveal && item().real && DATA.computers.redTeam.includes(sources[0]) ? 'the attacker' : bySource() ? (item().time >= 0 && clock * 24 >= item().time ? 'disconnect this one' : 'watch this one') : 'the source');
   if (demo.on && playing) for (const c of demo.landed) show(c, 26, -30, people(day().people[c]));
   if (played && chosen < 0 && !document.body.classList.contains('ending') && city.size[0] > 700) {                           // the two least used computers that were reached and can be seen
     const rare = rows.filter(r => r[2] === NEW && r[0] !== sources[0] && city.exists(r[0])).sort((a, b) => a[1] - b[1]).slice(0, 14).filter(r => city.sees(r[0]));
@@ -320,7 +370,12 @@ $('day').innerHTML = `<optgroup label="Choosing settings">${DAYS.filter(d => d <
 $('day').addEventListener('change', e => chooseDay(+e.target.value));
 $('dayBack').addEventListener('click', () => chooseDay(state.day - 1));
 $('dayNext').addEventListener('click', () => chooseDay(state.day + 1));
-$('model').addEventListener('change', e => { state.model = +e.target.value; chooseList('alerts', 0); });
+$('model').addEventListener('change', e => { state.model = +e.target.value; chooseList('alerts', 0); drawHeadline(); });
+$('todo').addEventListener('click', async e => {
+  const button = e.target.closest('button'); if (!button) return;
+  try { await navigator.clipboard.writeText(todoText(item(), state.day)); button.textContent = 'Copied'; } catch { button.textContent = 'Could not copy'; }
+  setTimeout(() => { button.textContent = 'Copy the list'; }, 1800);
+});
 $('limit').addEventListener('change', e => { state.limit = +e.target.value; chooseList(state.list, state.list === 'alerts' ? state.place : 0); });
 const step = n => { if (items.length) chooseItem((state.place + n + items.length) % items.length); };
 $('alertBack').addEventListener('click', () => step(-1));
@@ -405,7 +460,7 @@ $('canvas').addEventListener('pointerleave', hideTip);
 addEventListener('resize', oncePerFrame(() => {
   forgetSizes(); city?.resize(); buildTrack();
   if (state.view === 'evidence') drawCase(); else if (state.view === 'city') drawPanel();
-  else if (state.view === 'try') drawTry(state.day, state.limit); else drawResults();
+  else if (state.view === 'try') drawTry(state.day, state.limit); else if (state.view === 'machines') drawMachines(); else drawResults();
   const page = document.querySelector('.bar [aria-current]');
   $('mark').style.transform = `translateX(${page.offsetLeft}px) scaleX(${page.offsetWidth})`;
 }));
@@ -434,7 +489,7 @@ const writeAddress = () => { if (address) history.replaceState(null, '', address
 addEventListener('pagehide', writeAddress);
 function readAddress() {
   const q = new URLSearchParams(location.hash.slice(1)), pick = (key, allowed, fallback) => allowed.includes(q.get(key)) ? q.get(key) : fallback;
-  state.view = pick('page', ['city', 'evidence', 'try', 'results'], 'city');
+  state.view = pick('page', ['city', 'evidence', 'try', 'machines', 'results'], 'city');
   state.day = +pick('day', DAYS.map(String), '12');
   state.model = MODEL_KEYS.indexOf(pick('detector', MODEL_KEYS, 'rule'));
   state.limit = +pick('alerts', ['10', '25', '50', '100'], '50');

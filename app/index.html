@@ -14,6 +14,7 @@
   <nav aria-label="Pages">
     <button type="button" data-page="city">Alerts</button>
     <button type="button" data-page="try">Try an attack</button>
+    <button type="button" data-page="machines">Machines</button>
     <button type="button" data-page="results">Results</button>
     <i id="mark"></i>
   </nav>
@@ -25,8 +26,8 @@
       <button type="button" id="dayNext" aria-label="Next day"><svg width="8" height="12"><path d="m1.5 1 5 5-5 5"/></svg></button>
     </div>
     <label class="pick" id="modelBox"><span>Detector</span>
-      <select id="model"><option value="0">Rule</option><option value="1">Isolation Forest</option></select></label>
-    <label class="pick"><span>Alerts a day</span>
+      <select id="model"><option value="0">Rule</option><option value="1">Isolation Forest</option><option value="2">Hacked computer</option></select></label>
+    <label class="pick" id="limitBox"><span>Alerts a day</span>
       <select id="limit"><option>10</option><option>25</option><option selected>50</option><option>100</option></select></label>
   </div>
 </header>
@@ -58,7 +59,7 @@
   <section id="evidence" aria-label="Evidence">
     <aside>
       <div class="tabs" id="tabs"></div>
-      <div class="row head"><span></span><span>Account</span><span>Hour</span><span>New</span><span>Rare</span><span>Score</span><span></span></div>
+      <div class="row head" id="head"></div>
       <div class="list" id="list"></div>
       <div class="foot">
         <label for="reveal">Show the real attacks</label>
@@ -71,6 +72,7 @@
         <button type="button" class="second" id="toCity">Show it on the city</button></div>
       <p class="verdict" id="verdict"></p>
       <div class="formula" id="formula"></div>
+      <div class="todo" id="todo" hidden></div>
       <div class="legend" id="legend"></div>
       <div class="chart" id="chart"></div>
       <div class="strip" id="strip"></div>
@@ -85,12 +87,14 @@
         <label>Computers to reach<output id="outCount"></output><input type="range" id="inCount" min="1" max="24" step="any" value="16"></label>
         <label>Time between logins<output id="outGap"></output><input type="range" id="inGap" min="1" max="60" step="any" value="1"></label>
         <label>Logins that fail<output id="outFail"></output><input type="range" id="inFail" min="0" max="90" step="any" value="0"></label>
-        <div class="answer" aria-live="polite"><strong id="answer"></strong><p id="answerText"></p></div>
+        <div class="answer" aria-live="polite"><strong id="answer"></strong><p id="answerText"></p><p id="answerNew"></p></div>
       </form>
       <div class="hours"><h2>Score in each hour</h2><div id="hoursChart"></div></div>
     </div>
     <p class="small" id="tryNote"></p>
   </section>
+
+  <section id="machines" aria-label="Machines"><div id="machinesPage"></div></section>
 
   <section id="results" aria-label="Results"><div class="page" id="resultsPage"></div></section>
 </main>
@@ -104,12 +108,14 @@
 <script>var DATA = { days: {} };</script>
 <script src="data/computers.js"></script>
 <script src="data/results.js"></script>
+<script src="data/machines.js"></script>
 <script src="lib/three.js"></script>
 <script src="lib/lenis.js"></script>
 <script src="js/night.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/city.js"></script>
 <script src="js/screens.js"></script>
+<script src="js/machines.js"></script>
 <script src="js/app.js"></script>
 <script src="js/demo.js"></script>
 </body>

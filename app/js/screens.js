@@ -86,7 +86,7 @@ function drawLogins(item, rows, wait) {
 
   let times = text(0, 14 * k, 'Computer', 'class="soft"') + text(168 * k, 14 * k, 'People before', `class="soft" ${end}`);
   for (let m = 0; m <= 60; m += 10) {
-    const label = m === 60 ? clockTime(item.hour + 1) : `${item.hour}:${String(m).padStart(2, '0')}`;
+    const label = item.src !== undefined ? `${m / 60 * 24}:00` : m === 60 ? clockTime(item.hour + 1) : `${item.hour}:${String(m).padStart(2, '0')}`;
     times += text(x(m * 60), 14 * k, label, `class="soft" ${m === 0 ? '' : m === 60 ? end : middle}`);
   }
   let s = '';
@@ -102,6 +102,7 @@ function drawLogins(item, rows, wait) {
       s += `<circle cx="${x(second)}" cy="${y(i)}" r="${(worked ? 4.6 : 3.8) * k}" fill="${worked ? c : PAGE}" stroke="${worked ? PAGE : c}" stroke-width="${worked ? 1.3 : 1.7}"/>`;
     }
   });
+  if (item.time >= 0) s += line(x(item.time / 24), 0, x(item.time / 24), H, INK, 'stroke-width="1.5" stroke-dasharray="5 4"');
   const marks = s; s = base;
   rows.forEach((r, i) => {
     const style = r[2] !== NEW ? 'class="soft"' : r[1] < RARE ? 'class="bold"' : '';
@@ -126,12 +127,49 @@ function drawStrip(item) {
   box.innerHTML = svg(w, 66 * k, s);
 }
 
-function drawLegend(rows) {
+function drawLegend(rows, known = 'this account knew it already') {
   const dot = (full, c = INK) => `<svg width="12" height="12"><circle cx="6" cy="6" r="${full ? 4.6 : 4}" fill="${full ? c : 'none'}" stroke="${full ? 'none' : c}" stroke-width="1.8"/></svg>`;
   const parts = [`<span>${dot(true)}login worked</span>`, `<span>${dot(false)}login failed</span>`,
     `<span><svg width="12" height="12"><rect width="12" height="12" fill="${RED}"/></svg>rare: fewer than ten people used it before</span>`];
-  if (rows.some(r => r[2] !== NEW)) parts.push(`<span>${dot(true, GREY)}this account knew it already</span>`);
+  if (rows.some(r => r[2] !== NEW)) parts.push(`<span>${dot(true, GREY)}${known}</span>`);
   $('legend').innerHTML = parts.join('');
+}
+
+// ---------- The hacked computer ----------
+
+const dayTime = second => second >= 86400 ? '24:00' : `${Math.floor(second / 3600)}:${String(Math.floor(second % 3600 / 60)).padStart(2, '0')}`;
+const sourceTitle = it => it.time >= 0 ? `${it.user} may be hacked` : `${it.user} got no alert`;
+const listNames = (names, most) => names.slice(0, most).join(', ') + (names.length > most ? ` and ${names.length - most} more` : '');
+
+/* The steps for the security team. Only what was known at the moment of the alert. */
+function todoSteps(it, most = 1e9) {
+  const names = it.accounts.map(shortUser), places = it.reached.map(nameOf);
+  return [`Disconnect ${it.user} from the network. Do not switch it off, its memory is evidence.`,
+    `Lock ${names.length === 1 ? 'this account' : `these ${names.length} accounts`} and set new passwords from another computer: ${listNames(names, most)}.`,
+    `Check ${places.length === 1 ? 'this computer' : `these ${places.length} computers`} next: ${listNames(places, most)}.`];
+}
+const todoText = (it, day) => [`${it.user} may be hacked. Day ${day}, alert at ${dayTime(it.time)}.`, 'First ask: is this planned work of the IT team?', ...todoSteps(it).map((step, i) => `${i + 1}. ${step}`)].join('\n');
+
+function drawSource(it, rows, day, wait) {
+  $('todo').innerHTML = it.time < 0 ? '' : `<div><h2>What to do now</h2><button type="button" class="second">Copy the list</button></div><p>First ask: is this planned work of the IT team? If not:</p><ol>${todoSteps(it, 9).map(step => `<li>${step}</li>`).join('')}</ol>`;
+  $('formula').classList.remove('six');
+  $('formula').innerHTML = `<div><b>${it.count}</b><span>new and rare computers in 7 days</span></div><div class="sign">\u2212</div>
+    <div><b>${it.usual}</b><span>on its busiest day before</span></div><div class="sign">=</div>
+    <div class="score"><b>${it.count - it.usual}</b><span>an alert comes at 10</span></div>`;
+  drawLegend(rows, 'this computer had been there before');
+  drawDays(it, day);
+  drawLogins(it, rows, wait);
+}
+/* New and rare computers on each day since day 1. */
+function drawDays(it, day) {
+  const box = $('strip'), k = rem(), w = box.clientWidth - 4, left = 200 * k, right = w - 8 * k, H = 44 * k, most = Math.max(10, ...it.days), step = (right - left) / 29, bar = step - 5 * k;
+  let s = text(0, 15 * k, `${it.user} day by day`, 'class="bold"') + text(0, 33 * k, 'new and rare computers', 'class="soft"') + line(left, H + 4 * k, right, H + 4 * k);
+  it.days.forEach((n, i) => {
+    const x = left + i * step, h = n / most * (H - 12 * k), on = i + 1 === day;
+    if (n) s += rect(x, H + 4 * k - Math.max(2, h), bar, Math.max(2, h), on ? RED : PALE) + text(x + bar / 2, H - h, n, `class="${on ? 'bold' : 'soft'}" ${middle}`);
+    if (on || i % 4 === 0 && Math.abs(i + 1 - day) > 1) s += text(x + bar / 2, H + 19 * k, on ? `day ${day}` : i + 1, `class="${on ? 'bold' : 'soft'}" ${middle}`);
+  });
+  box.innerHTML = svg(w, 66 * k, s);
 }
 
 // ---------- Try an attack ----------
@@ -207,7 +245,12 @@ function drawTry(day, limit) {
     : `${(minutes / 60).toFixed(minutes % 60 ? 1 : 0)} ${plural(minutes / 60, 'hour', 'hours')}`;
   $('answerText').innerHTML = `Your highest score in one hour is <b>${scoreText(best, cutOff)}</b>. On day ${day}, alerts start at ${cutOff.toFixed(1)}.`
     + (result === 'tie' ? ` Others have the same score, so chance decides: about ${Math.max(1, Math.round(chance * 100))}% for an alert.` : '') + ` The whole attack takes ${took}.`;
-  $('tryNote').textContent = `This uses the project's own rule and the real scores of day ${day}. It assumes that all your computers are rare and that the stolen account does nothing else unusual.`;
+  // the second detector counts only computers you got into, for 7 days and with any account
+  const tries = Math.ceil(10 / (1 - fail)), after = (tries - 1) * gap;
+  $('answerNew').innerHTML = tries <= count
+    ? `The <b>hacked computer</b> detector would catch you at the 10th computer you get into, after ${after < 60 ? `${after} ${plural(after, 'minute', 'minutes')}` : `${(after / 60).toFixed(after % 60 ? 1 : 0)} ${plural(after / 60, 'hour', 'hours')}`}.`
+    : 'The <b>hacked computer</b> detector would miss you. You must get into 10 computers before it gives an alert.';
+  $('tryNote').textContent = `This uses the project's own rule and the real scores of day ${day}. It assumes that all your computers are rare, that the stolen account does nothing else unusual, and that the hacked computer is normally quiet.`;
 
   const box = $('hoursChart'), k = rem(), w = box.clientWidth, H = Math.max(190 * k, Math.min(430 * k, $('try').clientHeight - 285 * k));
   const X = 34 * k, W = w - X - 6 * k, first = 8, shown = Math.max(18, Math.ceil(logins.at(-1) / 60) - first + 1), step = W / shown;
@@ -254,6 +297,7 @@ function drawResults() {
       <div class="block"><h2>How slow must an attacker be?</h2><p>Accounts caught, out of ${slow('rule', 0).users}, after we moved the real attack logins apart. Waiting only <b>one hour</b> cut them from ${slow('rule', 0).caught.toFixed(1)} to ${slow('rule', 1).caught.toFixed(1)} with the rule. After that the rule goes up and down, probably because some days have fewer other alerts to compete with.</p><div id="r3"></div></div>
       <div class="block"><h2>Attacks caught on each day</h2><p>The rule caught attacks on the first two days, but almost none after that.</p><div id="r4"></div></div>
       <div class="block" style="grid-column:1/-1"><h2>Why the later attacks were missed</h2><p style="max-width:70rem">Both detectors look for new computers. From day 14 on, <b>${later.attacks - later.fresh} of ${later.attacks}</b> attacked hours used only computers that the account already knew, so there was nothing new to see.</p><div id="r5"></div></div>
+      <div class="block" style="grid-column:1/-1"><h2>The second detector: which computer is hacked?</h2><p style="max-width:70rem">It counts new and rare computers for the <b>computer</b> a login comes from, not for the account, and it remembers 7 days. Same days 12 to 29. <b>We built it after the final test</b>, with settings from days 4 to 11 only, so this is not a blind test like the one above.</p><div id="r6"></div></div>
     </div>`;
   const k = rem(), big = 'style="font-size:1.07rem"', soft = `class="soft" ${big}`;
 
@@ -316,6 +360,18 @@ function drawResults() {
     });
     $('r5').innerHTML = svg(w, 108 * k, s)
       + `<div class="legend" style="justify-content:flex-start;font-size:1.07rem;margin-left:${X}px">${[[RED, 'new and rare'], [STRONG, 'new, but popular'], [PALE, 'only computers the account knew']].map(([c, t]) => `<span><svg width="12" height="12"><rect width="12" height="12" fill="${c}"/></svg>${t}</span>`).join('')}</div>`;
+  }
+  { // the second detector next to the rule
+    const S = R.source_test[0], w = $('r6').clientWidth, gap = 40 * k, part = (w - 2 * gap) / 3; let s = '';
+    [['Attacked hours found', rule.recall * S.hours_attacked, S.hours_found, S.hours_attacked], ['Attacked accounts found', rule.users_caught, S.users_found, S.users_attacked], ['Alerts a day', 50, S.alerts_per_day, 50]].forEach(([label, a, b, all], i) => {
+      const x = i * (part + gap), bar = part - 74 * k, number = v => v % 1 ? v.toFixed(1) : v;
+      s += text(x, 16 * k, label + (i < 2 ? `, out of ${all}` : ''), 'style="font-size:1.14rem;font-weight:600"');
+      [['Rule', a, GREY], ['Hacked computer', b, RED]].forEach(([name, v, c], j) => {
+        const y = 48 * k + j * 60 * k;
+        s += text(x, y, name, soft) + rect(x, y + 9 * k, bar, 24 * k, LINE) + rect(x, y + 9 * k, Math.max(3, v / all * bar), 24 * k, c, 'class="across"') + text(x + bar + 10 * k, y + 28 * k, number(v), 'style="font-size:1.5rem;font-weight:620"');
+      });
+    });
+    $('r6').innerHTML = svg(w, 150 * k, s) + `<p style="color:var(--soft);font-size:1.14rem;margin-top:1rem;max-width:70rem">All of it was found on days 12 and 13, from one computer. If the team disconnects it at the first alert, <b style="color:var(--ink)">${S.logins_stopped} of ${S.logins_attacked}</b> attack logins can no longer come from there. Small attacks from other computers stay hidden, and ${S.alerts - S.right} of ${S.alerts} alerts were false.</p>`;
   }
   const blocks = page.querySelectorAll('.block');
   if (again || !window.IntersectionObserver) { blocks.forEach(b => b.classList.add('in')); return; }

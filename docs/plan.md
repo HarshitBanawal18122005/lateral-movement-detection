@@ -38,5 +38,14 @@ Still to do:
 - [x] The app in `app/`: city, evidence, try an attack, results
 - [ ] Practise the final demo with the app
 
+## Next level: from the first computer to the machine
+- [x] `src/models/source.py`: find the hacked computer (built after the final test)
+- [x] App: alerts of the hacked computer, with a list of what to do now
+- [x] `src/machines.py`: do the orders and readings of a machine fit together?
+- [x] App: Machines page
+- [ ] Ask the cyber lab: one network? Windows or Linux? separate accounts? may we read the login records?
+- [ ] Read live logins from the lab computers
+- [ ] Join both parts into one alert, and test the whole path in the lab with the supervisor
+
 ## Optional
 - [ ] Autoencoder as a third detector

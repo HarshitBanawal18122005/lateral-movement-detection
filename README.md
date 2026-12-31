@@ -14,10 +14,12 @@ After stealing one account, an attacker logs in to other computers to reach a ta
 
 Open `app/index.html` with a double-click. It needs no installation, no terminal and no internet.
 
-- **Play demo:** the app presents itself in about two minutes: a flight through the city, one attack, the evidence, the slider test and the results. The key D starts it too, Space pauses it, Escape stops it. `app/index.html?demo` starts it at once.
+- **Play demo:** the app presents itself in about three minutes: a flight through the city, one attack, the evidence, the slider test, the results, the second detector and the machines. The key D starts it too, Space pauses it, Escape stops it. `app/index.html?demo` starts it at once.
 - **Alerts:** the network as a city. Every building is a computer, and the more people use it, the taller it is. The design of a building, its windows, the trees and the cars have no meaning. Drag to turn the city, scroll to zoom, and click a building to fly to it. Press play to watch one hour, then open the evidence to see every login and how the score was calculated. "Show the real attacks" reveals which alerts were right, and what was missed.
+- **Hacked computer:** choose it in the detector list. One alert is one computer on one day. It shows everywhere its logins went, the time of the alert, and a list of what to do now.
 - **Try an attack:** be the attacker. Choose how many computers to reach and how long to wait, and see if the rule raises an alert.
-- **Results:** the final test.
+- **Machines:** the check of a boiler, a turbine and a water plant.
+- **Results:** the final test, and the second detector next to it.
 
 The app measures how fast your graphics card is and lowers the sharpness if it has to. If the city is slow, turn on graphics acceleration in the settings of the browser and restart it. `app/index.html?speed` shows the pictures per second.
 
@@ -40,6 +42,36 @@ Final test on days 12 to 29, with 50 alerts per day (average of 3 runs):
 
 All results are in [`results/`](results).
 
+## The second detector: which computer is hacked?
+
+The rule asks if one **account** reaches many new computers. The second detector (`src/models/source.py`) asks if one **computer** does, with any account. It counts the new and rare computers it reached in the last 7 days, and gives an alert when that is at least 10 more than on its busiest day before. It reads one login at a time, so the same code can be connected to a live feed.
+
+**It was built after the final test above.** Its settings come from days 4 to 11 only, and it was run once on days 12 to 29. Still, this is not a blind test, because we already knew the old results of these days.
+
+| Days 12 to 29 | Rule | Hacked computer |
+|---|---|---|
+| Attacked user-hours found, of 175 | 20.3 | 100 |
+| Attacked accounts found, of 85 | 14.3 | 48 |
+| Alerts per day | 50 | 1.9 |
+| Right alerts | 2.3% | 2 of 34 (5.9%) |
+
+One alert means something different for the two. For the rule it is one account in one hour. Here it is one computer on one day, and an attacked hour counts as found if its computer got an alert on that day.
+
+- **One alert could stop most of the attack.** If C17693 is disconnected at its first alert (day 12, 9:57), 332 of the 387 attack logins can no longer come from there.
+- **A slow attacker needs more patience.** On a normally quiet computer, one new computer every 15 hours is still noticed after 7 days. One a day is not.
+- **Small attacks stay hidden.** Everything it found came from one computer on days 12 and 13. It gave no alert for the three other attacking computers, and none from day 14 on.
+
+## Machines
+
+If an attacker reaches the computer of a machine, the orders and readings of that machine stop fitting together. `src/machines.py` learns from normal days how every number follows from the others, and gives an alert when the error is more than twice the largest normal one.
+
+| Test files 3 to 5 of HAI 21.03, 2.8 days | This check | Simple range check |
+|---|---|---|
+| Attacks found, of 25 | 25 | 24 |
+| False alerts | 1 | 2 |
+
+The simple check is almost as good, so these attacks are easy to see. The logins and the machines come from two different datasets, because we know of no public one that has both. The two parts are tested separately, and the whole path from the first computer to the machine is not tested yet.
+
 ## Dataset
 
 Los Alamos National Laboratory, *Comprehensive, Multi-Source Cyber-Security Events* (Kent, 2015): https://csr.lanl.gov/data/cyber1/
@@ -47,7 +79,9 @@ Los Alamos National Laboratory, *Comprehensive, Multi-Source Cyber-Security Even
 - `auth.txt.gz` (7.2 GB): login events, used for features
 - `redteam.txt.gz` (4.8 KB): known attack logins, used only for labels
 
-Put both in `data/raw/`. Data files are never committed to Git. Do not unzip `auth.txt.gz`; the code reads it directly.
+Machines: *HAI 21.03*, a test plant with a boiler, a turbine and a water-treatment process (CC BY-SA 4.0): https://github.com/icsdataset/hai. `python get_machine_data.py` downloads it to `data/raw/hai/` (120 MB).
+
+Put the two login files in `data/raw/`. Data files are never committed to Git. Do not unzip `auth.txt.gz`; the code reads it directly.
 
 ## Method
 
@@ -79,14 +113,19 @@ Put both in `data/raw/`. Data files are never committed to Git. Do not unzip `au
 │   ├── features.py      one row of numbers per user per hour
 │   ├── labels.py        marks the attacked user-hours
 │   ├── slow_attack.py   the same attacks, by a patient attacker
-│   ├── models/          rule, iforest
+│   ├── models/          rule, iforest, source (which computer is hacked?)
 │   ├── evaluate.py      how many attacks each detector catches
 │   ├── evaluate_slow.py how much waiting helps the attacker
+│   ├── evaluate_source.py  the same questions for the second detector
+│   ├── machines.py      do the readings of a machine fit together?
 │   ├── missed.py        why attacks were missed
 │   ├── plots.py         figures and results table
 │   ├── edge.py          size and speed on a laptop
 │   ├── demo.py          shows the alerts of one day
-│   └── export_app.py    writes the data files for the app
+│   ├── export_app.py    writes the data files for the app
+│   └── export_machines.py  the same for the Machines page
+├── tests/               checks for the second detector
+├── get_machine_data.py  downloads the machine data
 ├── app/                 the app: open index.html
 ├── results/             scores, tables, figures
 ├── docs/plan.md         tasks for both members
@@ -124,6 +163,12 @@ python -m src.evaluate_slow --final   # final test: slow attackers
 python -m src.missed                  # why attacks were missed
 python -m src.plots --final           # figures
 python -m src.demo --day 12 --final   # the alerts of one day
+python -m src.models.source --final   # second detector: its alerts
+python -m src.evaluate_source --final # second detector: results
+python get_machine_data.py            # machines: download the data once
+python -m src.machines --final        # machines: results
+python -m unittest tests.test_source  # checks of the second detector
+python -m src.export_machines         # data file for the Machines page
 python -m src.export_app              # data files for the app (they are already in the repository)
 ```
 
@@ -132,7 +177,8 @@ If reading the logins is interrupted, start it again. Finished days are skipped.
 
 ## Limitations
 
-- An attacker who only uses computers the account already used looks normal to both detectors.
+- An attacker who only uses computers the account already used looks normal to the rule and Isolation Forest.
+- A caught hour is not always caught for the right reason. In about 3 of the 20 hours the rule caught, the new computers came from the account's own work, not from the attacker.
 - All red-team logins come from a small number of computers, so results may look better than they would elsewhere.
 - The slow attacks are made by us by moving real attack logins to later times. A real patient attacker may behave differently.
 - The data comes from one organisation, so the model must be retrained for another.

@@ -4,9 +4,10 @@
 
 The app only shows results that this project has already calculated. This script
 collects them for days 8 to 29: the alerts of both detectors, every attacked
-user-hour, and the logins behind each of them. It changes nothing in the
-detectors. The counts are compared with the feature files, and the script stops
-if a single one is different.
+user-hour, and the logins behind each of them. The alerts of the source detector
+(src/models/source.py) are added with everything their computer did on that day.
+It changes nothing in the detectors. The counts are compared with the feature
+files and with the saved alerts, and the script stops if a single one is different.
 """
 import json
 
@@ -16,8 +17,10 @@ import pyarrow.parquet as pq
 
 from src import config
 from src.evaluate import KEYS, rank_in_day
+from src.evaluate_source import attack_logins
 from src.features import MANY, Past, first_uses, same_person, to_events
 from src.models.iforest import VERSIONS
+from src.models.source import DAY, SourceDetector, read_logins
 
 APP_DATA = config.ROOT / "app" / "data"
 DAYS = config.VAL_DAYS + config.TEST_DAYS
@@ -122,10 +125,59 @@ def export_day(day: int, events: pd.DataFrame, new_dst: pd.DataFrame, people: pd
             "logins": len(events), "attacks": int((labels["day"] == day).sum()), "scores": cut_off, "hours": listed}
 
 
+def export_sources(past: Past) -> dict:
+    """For each day: the alerts of the source detector, and the attacker's computers it missed."""
+    saved = pd.read_csv(config.SOURCE_ALERTS_FILE)
+    red = attack_logins(range(DAYS[-1] + 1))
+    detector, history, content = SourceDetector(), {}, {}
+    number = past.computers.get
+    for day in range(DAYS[-1] + 1):
+        known, alerts, links = detector.known.copy(), [], {}
+        for time, account, source, computer in read_logins(day).itertuples(index=False, name=None):
+            alert = detector.login(time, account, source, computer)
+            if alert:
+                alerts.append(alert)
+            if source != computer and (source, computer) not in known:
+                links.setdefault(source, {}).setdefault(computer, [time, 0])[1] += 1
+        for source, count in detector.today.items():
+            history.setdefault(source, {})[day] = count
+        same = saved[saved["day"] == day]
+        if [(a.time, a.computer, a.count) for a in alerts] != list(zip(same["time"], same["computer"], same["count"])):
+            raise SystemExit(f"Day {day}: the alerts are not the ones in {config.SOURCE_ALERTS_FILE}")
+        if day not in DAYS:
+            continue
+
+        attacks = red[red["day"] == day]
+        found = {alert.computer: alert for alert in alerts}
+        listed = []
+        for source in [*found, *sorted(set(attacks["src_computer"]) - set(found))]:
+            alert, mine = found.get(source), attacks[attacks["src_computer"] == source]
+            rows = [[number(computer), detector.people[computer], NEW, [[round(time % DAY / 24, 2), 1, number(source)]], n]
+                    for computer, (time, n) in links.get(source, {}).items()]
+            reached = {row[0] for row in rows}
+            for computer, first in mine.groupby("dst_computer")["time"].min().items():
+                if number(computer) not in reached:         # the attacker went where this computer had been before
+                    rows.append([number(computer), detector.people[computer], FAMILIAR_ATTACK,
+                                 [[round(first % DAY / 24, 2), 1, number(source)]], 1])
+            listed.append({
+                "src": number(source), "user": source, "time": alert.time % DAY if alert else -1,
+                "count": alert.count if alert else len(detector.recent[source]),
+                "usual": alert.usual if alert else detector.usual[source],
+                "accounts": alert.accounts if alert else [], "reached": [number(c) for _, _, c in alert.reached] if alert else [],
+                "real": int(len(mine) > 0), "attackLogins": len(mine), "attackAccounts": int(mine["user"].nunique()),
+                "attackAfter": int((mine["time"] > alert.time).sum()) if alert else 0,
+                "days": [history.get(source, {}).get(d, 0) for d in range(1, day + 1)],
+                "rows": sorted(rows, key=lambda row: row[3][0][0]),
+            })
+        content[day] = listed
+    return content
+
+
 def export_results() -> None:
     """The final tables, exactly as evaluate.py and evaluate_slow.py saved them."""
     tables = {name: pd.read_csv(config.RESULTS / f"{name}.csv") for name in
-              ("metrics_test", "metrics_test_by_day", "metrics_validation", "slow_attack", "missed_attacks")}
+              ("metrics_test", "metrics_test_by_day", "metrics_validation", "slow_attack", "missed_attacks",
+               "source_test", "source_test_by_day")}
     for path in (config.RESULTS / f"{name}.csv" for name in tables):
         print(f"  {path.name}")
     records = {name: json.loads(table.to_json(orient="records", double_precision=6)) for name, table in tables.items()}
@@ -133,7 +185,7 @@ def export_results() -> None:
 
 
 def main() -> None:
-    needed = [config.LABELS_FILE, *(config.scores_file(m) for m in MODELS), *(config.features_file(d) for d in DAYS)]
+    needed = [config.LABELS_FILE, config.SOURCE_ALERTS_FILE, *(config.scores_file(m) for m in MODELS), *(config.features_file(d) for d in DAYS)]
     missing = [str(path) for path in needed if not path.exists()]
     if missing:
         raise SystemExit("Missing files:\n" + "\n".join(missing))
@@ -155,8 +207,12 @@ def main() -> None:
             print(f"Day {day}: {len(days[day]['hours'])} user-hours, all counts match", flush=True)
         past.first_dst = pd.concat([past.first_dst, pd.Series(0, index=new_dst["user_dst"].to_numpy())])
 
+    sources = export_sources(past)
+    print(f"Source detector: {sum(item['time'] >= 0 for day in sources.values() for item in day)} alerts, all match")
+
     names = list(past.computers)
     for day, content in days.items():
+        content["sources"] = sources[day]
         content["people"] = people_on[day].reindex(range(len(names)), fill_value=0).astype(int).tolist()
         write_js(f"day{day:02d}.js", f"DATA.days[{day}]", content)
     write_js("computers.js", "DATA.computers", {

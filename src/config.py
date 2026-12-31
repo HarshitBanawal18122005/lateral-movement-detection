@@ -39,6 +39,9 @@ def scores_file(model: str) -> Path:
     return RESULTS / f"scores_{model}.parquet"
 
 
+SOURCE_ALERTS_FILE = RESULTS / "alerts_source.csv"     # written by src/models/source.py
+
+
 # ---------- Time ----------
 SECONDS_PER_HOUR = 3_600
 SECONDS_PER_DAY = 86_400
@@ -72,6 +75,20 @@ WAIT_HOURS = [0, 1, 6, 24, 72, 168]         # pause between two computers; 0 = o
 ALERT_BUDGETS = [10, 25, 50, 100]   # alerts reviewed per day
 MAIN_BUDGET = 50
 SEEDS = [0, 1, 2]
+
+
+# ---------- Source detector (built after the final test, chosen on days 4 to 11) ----------
+SOURCE_LIMIT = 10               # new and rare computers above the usual number
+SOURCE_MEMORY_DAYS = 7
+
+
+# ---------- Machines (HAI 21.03 dataset: boiler, turbine, water) ----------
+MACHINE_DATA = RAW / "hai"
+MACHINE_TRAIN = ["train1"]              # normal days: learn how the readings belong together
+MACHINE_LIMITS = ["train2"]             # other normal days: how large a normal error can be
+MACHINE_VAL = ["test1", "test2"]        # used to choose the settings
+MACHINE_TEST = ["test3", "test4", "test5"]      # used once
+MACHINE_FACTOR = 2                      # alert if an error is more than twice the largest normal one
 
 
 def ensure_dirs() -> None:

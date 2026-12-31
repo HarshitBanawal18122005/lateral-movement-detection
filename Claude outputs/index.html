@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map</title>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  #map { position: fixed; inset: 0; overflow: hidden; background: #ddd; cursor: grab; touch-action: none; }
+  #map:active { cursor: grabbing; }
+  #map img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; transform-origin: 0 0; pointer-events: none; }
+  #buttons { position: fixed; right: 12px; bottom: 36px; display: grid; gap: 1px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px #0005; }
+  #buttons button { width: 44px; height: 44px; border: 0; font-size: 24px; background: white; color: #333; cursor: pointer; touch-action: manipulation; }
+  #buttons button:hover { background: #eee; }
+  #credit { position: fixed; right: 0; bottom: 0; padding: 3px 6px; font-size: 12px; background: #fffc; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="buttons">
+  <button id="in" aria-label="Zoom in">+</button>
+  <button id="out" aria-label="Zoom out">−</button>
+</div>
+<div id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
+
+<script src="map.js"></script>
+</body>
+</html>
