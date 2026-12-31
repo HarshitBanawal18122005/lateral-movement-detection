@@ -32,8 +32,9 @@ function drawMachines(moving) {
   $('machineList').querySelector('[aria-current]')?.removeAttribute('aria-current');
   const row = $('machineList').querySelector(`[data-machine="${machinePlace}"]`);
   row.setAttribute('aria-current', 'true'); row.scrollIntoView({ block: 'nearest' });
-  $('machineTitle').textContent = `${a.machine}: ${a.kind === 'order' ? `a strange order for the ${a.what}` : `the ${a.what} does not fit`}`;
+  $('machineTitle').textContent = `${a.machine}: ${a.kind === 'order' ? `the order for the ${a.what}` : `the ${a.what}`} does not fit`;
   $('machineText').textContent = a.real ? `The attack lasted ${minutesText(a.seconds)}. The alert came ${a.delay ? `after ${minutesText(a.delay)}` : 'in the first second'}.` : 'There was no attack at this time. This is the only false alert of the test.';
+  $('machineText').textContent += ` Red is ${a.kind === 'order' ? 'the order' : 'the reading on the screen'}. Gray is what it should be, judging by the other numbers.`;
   $('machineTodo').innerHTML = `<div><h2>What to do now</h2></div><ol><li>Look at the ${a.machine.toLowerCase()} itself. Do not trust the screen.</li><li>Follow the safety plan of the plant and control it by hand if needed.</li><li>Find the computer that sent the last orders and disconnect it from the network.</li></ol>`;
   drawReading(a, moving);
 }
