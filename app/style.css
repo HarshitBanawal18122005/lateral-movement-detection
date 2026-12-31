@@ -261,3 +261,4 @@ body.demo #pins { bottom: 7.2rem; }
 body.demo.ending .caption p { font-size: 2.5rem; font-weight: 620; }
 body.paused .caption::after { content: "Paused"; position: absolute; right: 2rem; top: 1rem; color: var(--soft); }
 .speed { position: fixed; right: 0.6rem; bottom: 0.5rem; z-index: 9; background: var(--page-on); color: var(--soft); padding: 0.3rem 0.6rem; }
+@media (min-width: 861px) { body[data-view="results"] .controls { justify-content: flex-end; } body[data-view="results"] .controls > :not(#demo) { display: none; } }
