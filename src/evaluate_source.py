@@ -91,7 +91,7 @@ def main() -> None:
     table["alerts"] = [int((alerts["day"] == day).sum()) for day in table.index]
     print(f"\n{table.to_string()}")
 
-    slow = pd.DataFrame([slow_attack(hours) for hours in (0, 1, 6, 12, 14, 15, 24)])
+    slow = pd.DataFrame([slow_attack(hours) for hours in (0, 1, 6, 12, 24, 33, 36, 48)])
     print(f"\nA slow attacker on one computer that is normally quiet\n{slow.to_string(index=False)}")
 
     config.ensure_dirs()

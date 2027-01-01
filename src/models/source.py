@@ -8,12 +8,14 @@ This detector asks: is one COMPUTER reaching many new computers, with any accoun
 So it also sees an attacker who changes accounts, and one who only visits
 computers that the stolen account has used before.
 
-    count = new and rare computers it logged in to during the last 7 days
+    count = new and rare computers it logged in to with NTLM during the last 7 days
     usual = the same number on its busiest earlier day
-    alert if count - usual >= 10
+    alert if count - usual >= 4
 
     new     this computer has never logged in to that one before
     rare    fewer than 10 people had used that one before today (as in rule.py)
+    NTLM    the old login type that accepts a stolen password hash. Other logins do
+            not count, they only teach the detector which computers belong together
 
 It reads one login at a time and answers at once, so the same class works for a
 saved file and for a live feed. There is no list of 50 alerts per day: on a quiet
@@ -21,6 +23,8 @@ day it says nothing.
 
 This detector was built AFTER the final test of the rule and Isolation Forest.
 Its settings were chosen on days 4 to 11 only. It does not replace their results.
+The first version counted every login type and gave an alert at 10. It found less and
+gave more false alerts (results/source_first_version_test.csv).
 """
 import argparse
 from collections import Counter, defaultdict
@@ -76,7 +80,8 @@ class SourceDetector:
         self.seen |= self.today_seen
         self._start_day()
 
-    def login(self, time: int, account: str, source: str, computer: str, worked: bool = True) -> Alert | None:
+    def login(self, time: int, account: str, source: str, computer: str, ntlm: bool = True,
+              worked: bool = True) -> Alert | None:
         day = time // DAY
         if self.day is None:
             self.first_day = self.day = day
@@ -92,6 +97,8 @@ class SourceDetector:
         if (source, computer) in self.known:
             return None
         self.known.add((source, computer))
+        if not ntlm:
+            return None
         if self.people[computer] >= self.rare_users:
             return None
 
@@ -111,14 +118,16 @@ class SourceDetector:
 
 
 def read_logins(day: int) -> pd.DataFrame:
-    """The first login of each account from one computer to another. More of the same change nothing.
+    """The first login of each account from one computer to another, with NTLM and without.
+    More of the same change nothing. Columns: time, user, src_computer, dst_computer, ntlm.
 
     A few rows name an account (like U7056) where the computer should be. They are left out."""
-    columns = ["time", "user", "src_computer", "dst_computer", "outcome"]
+    columns = ["time", "user", "src_computer", "dst_computer", "auth_type", "outcome"]
     table = pq.read_table(config.events_file(day), columns=columns, read_dictionary=columns[1:])
     logins = table.unify_dictionaries().to_pandas()
     logins["user"] = same_person(logins["user"])
-    logins = logins.loc[logins["outcome"] == "Success", columns[:4]].drop_duplicates(columns[1:4])
+    logins["ntlm"] = logins["auth_type"] == config.SOURCE_LOGIN_TYPE
+    logins = logins.loc[logins["outcome"] == "Success", [*columns[:4], "ntlm"]].drop_duplicates([*columns[1:4], "ntlm"])
     logins = logins.astype(dict.fromkeys(columns[1:4], str))
     return logins[logins["dst_computer"].str.startswith("C")]
 

@@ -268,7 +268,7 @@ function markRow(way = 'auto') {
 function verdictText(it) {
   if (!state.reveal) return '';
   if (bySource()) {
-    if (it.time < 0) return `This real attack was missed: ${whole(it.attackLogins)} ${plural(it.attackLogins, 'login', 'logins')} with ${it.attackAccounts} stolen ${plural(it.attackAccounts, 'account', 'accounts')}. The computer reached too few new and rare computers.`;
+    if (it.time < 0) return `This real attack was missed: ${whole(it.attackLogins)} ${plural(it.attackLogins, 'login', 'logins')} with ${it.attackAccounts} stolen ${plural(it.attackAccounts, 'account', 'accounts')}. The computer reached too few new and rare computers with NTLM.`;
     if (!it.real) return 'The attack list does not name this computer. The alert was a false one.';
     return `This is the attacker's computer. ${whole(it.attackLogins)} attack logins came from it on this day, and ${whole(it.attackAfter)} of them came after the alert.`;
   }

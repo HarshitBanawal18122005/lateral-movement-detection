@@ -133,11 +133,11 @@ def export_sources(past: Past) -> dict:
     number = past.computers.get
     for day in range(DAYS[-1] + 1):
         known, alerts, links = detector.known.copy(), [], {}
-        for time, account, source, computer in read_logins(day).itertuples(index=False, name=None):
-            alert = detector.login(time, account, source, computer)
+        for time, account, source, computer, ntlm in read_logins(day).itertuples(index=False, name=None):
+            alert = detector.login(time, account, source, computer, ntlm)
             if alert:
                 alerts.append(alert)
-            if source != computer and (source, computer) not in known:
+            if ntlm and source != computer and (source, computer) not in known:
                 links.setdefault(source, {}).setdefault(computer, [time, 0])[1] += 1
         for source, count in detector.today.items():
             history.setdefault(source, {})[day] = count

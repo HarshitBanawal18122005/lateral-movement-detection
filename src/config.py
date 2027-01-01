@@ -78,7 +78,8 @@ SEEDS = [0, 1, 2]
 
 
 # ---------- Source detector (built after the final test, chosen on days 4 to 11) ----------
-SOURCE_LIMIT = 10               # new and rare computers above the usual number
+SOURCE_LIMIT = 4                # new and rare computers above the usual number (10 in the first version)
+SOURCE_LOGIN_TYPE = "NTLM"      # only these logins count; the first version counted all of them
 SOURCE_MEMORY_DAYS = 7
 
 

@@ -1,6 +1,6 @@
 /* My lab: the cyber lab as a 3D model, with an example attack on it.
    The logins here are made up, because the lab has not given us its records. The detector is the real one:
-   LabDetector does the same as SourceDetector in src/models/source.py, only with a lower limit for a small network. */
+   LabDetector does the same as SourceDetector in src/models/source.py, with the same limit. */
 'use strict';
 
 // The computers around the table, in the order of the 3D model. Next to each one: the machines it controls.
@@ -20,7 +20,7 @@ const LAB = [
   { name: 'Hotel', what: 'fire alarm', area: [81.2, 0.6, 91.8, 13.6] },
   { name: 'Refinery', what: 'valve', area: [93.8, 0.8, 111.4, 13.8] },
 ];
-const LAB_LIMIT = 4;                                     // new computers until the alert; 10 in the big network
+const LAB_LIMIT = 4;                                     // new computers until the alert, as in src/config.py
 const LAB_STEP = 5, LAB_FIRST = 6, LAB_REACHED = 8;      // the attacker moves on every 5 minutes, from minute 6, to 8 computers
 const LAB_SECONDS = 15;                                  // the hour is played in this time
 const LAB_HOUR = 14;

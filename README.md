@@ -14,7 +14,7 @@ After stealing one account, an attacker logs in to other computers to reach a ta
 
 Open `app/index.html` with a double-click. It needs no installation, no terminal and no internet.
 
-- **City or My lab:** the switch at the top right. My lab is a 3D model of our cyber lab, built from our videos of it. Choose where the attacker starts and which machine it wants to break, then press play. At the alert you decide: disconnect the computer, or do nothing and watch the machine fail. This attack is an example. The lab has not given us its login records, so the logins are made up and the limit (4 new computers instead of 10) is our choice for a network of 13 computers. The names of some computers are our own as well.
+- **City or My lab:** the switch at the top right. My lab is a 3D model of our cyber lab, built from our videos of it. Choose where the attacker starts and which machine it wants to break, then press play. At the alert you decide: disconnect the computer, or do nothing and watch the machine fail. This attack is an example. The lab has not given us its login records, so the logins are made up, and the limit of 4 new computers still has to be tested there. The names of some computers are our own as well.
 - **Play demo:** the app presents itself in about three minutes: a flight through the city, one attack, the evidence, the slider test, the results, the second detector and the machines. The key D starts it too, Space pauses it, Escape stops it. `app/index.html?demo` starts it at once.
 - **Alerts:** the network as a city. Every building is a computer, and the more people use it, the taller it is. The design of a building, its windows, the trees and the cars have no meaning. Drag to turn the city, scroll to zoom, and click a building to fly to it. Press play to watch one hour, then open the evidence to see every login and how the score was calculated. "Show the real attacks" reveals which alerts were right, and what was missed.
 - **Hacked computer:** choose it in the detector list. One alert is one computer on one day. It shows everywhere its logins went, the time of the alert, and a list of what to do now.
@@ -45,22 +45,23 @@ All results are in [`results/`](results).
 
 ## The second detector: which computer is hacked?
 
-The rule asks if one **account** reaches many new computers. The second detector (`src/models/source.py`) asks if one **computer** does, with any account. It counts the new and rare computers it reached in the last 7 days, and gives an alert when that is at least 10 more than on its busiest day before. It reads one login at a time, so the same code can be connected to a live feed.
+The rule asks if one **account** reaches many new computers. The second detector (`src/models/source.py`) asks if one **computer** does, with any account. It counts the new and rare computers it reached with NTLM in the last 7 days, and gives an alert when that is at least 4 more than on its busiest day before. NTLM is the old login type that accepts a stolen password hash. All known attack logins used it, but only about 6% of all logins do. It reads one login at a time, so the same code can be connected to a live feed.
 
-**It was built after the final test above.** Its settings come from days 4 to 11 only, and it was run once on days 12 to 29. Still, this is not a blind test, because we already knew the old results of these days.
+**It was built after the final test above.** Its settings come from days 4 to 11 only. Each version was run once on days 12 to 29. Still, this is not a blind test, because we already knew the old results of these days, and that the attackers used NTLM.
 
-| Days 12 to 29 | Rule | Hacked computer |
-|---|---|---|
-| Attacked user-hours found, of 175 | 20.3 | 100 |
-| Attacked accounts found, of 85 | 14.3 | 48 |
-| Alerts per day | 50 | 1.9 |
-| Right alerts | 2.3% | 2 of 34 (5.9%) |
+| Days 12 to 29 | Rule | First version (all logins, limit 10) | Now (NTLM, limit 4) |
+|---|---|---|---|
+| Attacked user-hours found, of 175 | 20.3 | 100 | **116** |
+| Attacked accounts found, of 85 | 14.3 | 48 | **56** |
+| Alerts | 50 a day | 34 in 18 days | **9 in 18 days** |
+| Right alerts | 2.3% | 2 of 34 (6%) | **3 of 9 (33%)** |
 
 One alert means something different for the two. For the rule it is one account in one hour. Here it is one computer on one day, and an attacked hour counts as found if its computer got an alert on that day.
 
-- **One alert could stop most of the attack.** If C17693 is disconnected at its first alert (day 12, 9:57), 332 of the 387 attack logins can no longer come from there.
-- **A slow attacker needs more patience.** On a normally quiet computer, one new computer every 15 hours is still noticed after 7 days. One a day is not.
-- **Small attacks stay hidden.** Everything it found came from one computer on days 12 and 13. It gave no alert for the three other attacking computers, and none from day 14 on.
+- **One alert could stop most of the attack.** If C17693 is disconnected at its first alert (day 12, 9:19), 344 of the 387 attack logins can no longer come from there.
+- **A slow attacker needs more patience.** On a normally quiet computer, one new computer every 36 hours is still noticed. One every two days is not.
+- **Small attacks stay hidden.** Everything it found came from one computer on days 12, 13 and 15. It gave no alert for the three other attacking computers.
+- **An attacker without NTLM stays hidden.** With another login type, such as a stolen Kerberos ticket, this detector sees nothing.
 
 ## Machines
 

@@ -109,14 +109,14 @@ async function script(run) {
     state.model = 2; state.reveal = false; chooseList('alerts', place); go('city'); wholeCity(); clock = START; played = false; drawPanel(); moveArcs(); choosePins();
     const found = item(), spot = sources[0];
     city.travel([null, { az: -58, el: 17, r: 40, ...at(spot, { y: 2 }) }, { az: -72, el: 20, r: 34, ...at(spot, { y: 2 }) }], 5600);
-    await tell(`It does not ask what an account does. It asks where the logins come from. This is ${found.user}.`, run, 2400);
+    await tell(`It does not ask what an account does. It asks where the logins come from, and it only counts the old login type that real attackers used. This is ${found.user}.`, run, 2400);
     document.body.classList.add('counting'); city.travel([null, { az: -84, el: 20, r: 120, x: -46, y: 6, z: 14 }, { az: -66, el: 24, r: 205, x: 0, y: 4, z: 2 }], 5200); play();
     await tell(`One whole day, all accounts together. The alert comes at ${dayTime(found.time)}, after ${found.count} rare computers in 7 days.`, run, 900);
     city.drift(3.2); while (!played) await wait(150, run); city.drift(0); demo.landed = [];
     document.body.classList.remove('counting'); go('evidence');
     await tell(`And it says what to do: disconnect this one computer, lock ${found.accounts.length} ${plural(found.accounts.length, 'account', 'accounts')}, and check ${found.reached.length} computers.`, run, 2600);
     go('results'); scrollToBlock(5);
-    await tell(`It found ${S.hours_found} of ${S.hours_attacked} attacked hours with about ${Math.round(S.alerts_per_day)} alerts a day. The rule found ${Math.round(rule.recall * S.hours_attacked)} with 50. We built it after the final test, so it still has to prove itself on new data.`, run, 1200);
+    await tell(`It found ${S.hours_found} of ${S.hours_attacked} attacked hours with ${S.alerts} alerts in ${S.days} days. The rule found ${Math.round(rule.recall * S.hours_attacked)} with 50 alerts a day. We built it after the final test, so it still has to prove itself on new data.`, run, 1200);
     state.model = 0;
   }
 
