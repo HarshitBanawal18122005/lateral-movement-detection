@@ -43,14 +43,14 @@ svg .bold { font-weight: 680; }
 .bar { transition: background 0.35s, border-color 0.35s; }
 body:is([data-view="city"], [data-view="lab"]) .bar { background: transparent; border-color: transparent; }
 body.close[data-view="city"] .bar { background: color-mix(in srgb, var(--page) 88%, transparent); }
-body:is([data-view="results"], [data-view="machines"], [data-view="lab"]) .controls { visibility: hidden; }
+body:is([data-view="results"], [data-view="machines"], [data-view="live"], [data-view="lab"]) .controls { visibility: hidden; }
 body[data-view="try"] #modelBox { display: none; }
 
 /* ---------- Pages ---------- */
 main > section { position: fixed; inset: 3.6rem 0 0; background: var(--page); overflow: auto; }
 main > section:not(#city) { visibility: hidden; opacity: 0; transition: opacity 0.22s, visibility 0s 0.22s; }
 #try > *, #results > * { transform: translateY(1.6rem); transition: transform 0s 0.22s; }
-body[data-view="evidence"] #evidence, body[data-view="try"] #try, body[data-view="machines"] #machines, body[data-view="results"] #results { visibility: visible; opacity: 1; transition: opacity 0.35s; }
+body[data-view="evidence"] #evidence, body[data-view="try"] #try, body[data-view="machines"] #machines, body[data-view="live"] #live, body[data-view="results"] #results { visibility: visible; opacity: 1; transition: opacity 0.35s; }
 body[data-view="try"] #try > *, body[data-view="results"] #results > * { transform: none; transition: transform 0.7s var(--glide); }
 #city { inset: 0; background: var(--sky); overflow: hidden; }
 main > #evidence { overflow: hidden; transform: translateY(100%); opacity: 0.999; transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.55s; will-change: transform; }
@@ -121,13 +121,20 @@ body[data-view="lab"] #lab { visibility: visible; opacity: 1; transition: opacit
 #lab::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#070b16, transparent) 0 0 / 100% 7rem no-repeat, radial-gradient(ellipse 52rem 30rem at 0 0, rgb(7 11 22 / 0.95) 30%, transparent 72%); }
 #lab .light { right: 2rem; bottom: 1.7rem; } #lab .light button { padding: 0 0.9rem; font-size: 0.95rem; }
 #lab .second { width: 100%; margin-top: 0.6rem; height: 2.6rem; }
-#labNote { left: 28rem; right: 20rem; width: fit-content; max-width: 46rem; top: auto; bottom: 1.7rem; padding: 0.55rem 0.9rem; z-index: 2; font-size: 0.93rem; color: var(--soft); background: var(--page-on); }
+#labNote { pointer-events: none; left: 28rem; right: 20rem; width: fit-content; max-width: 46rem; top: auto; bottom: 1.7rem; padding: 0.55rem 0.9rem; z-index: 2; font-size: 0.93rem; color: var(--soft); background: var(--page-on); }
 #labSetup { padding: 0.5rem 0 0.2rem; } #labSetup label { display: flex; justify-content: space-between; align-items: center; height: 2.5rem; color: var(--soft); font-size: 1.07rem; }
 #labSetup select { appearance: none; border: 1px solid var(--pale); height: 2.1rem; width: 13.4rem; padding: 0 1.8rem 0 0.7rem; color: var(--ink); font-weight: 620; cursor: pointer; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='m1 1 4 4 4-4' fill='none' stroke='%238b98a5' stroke-width='1.8'/></svg>") no-repeat right 0.7rem center var(--page-on); }
 #labSetup option { background: var(--page); }
 .round { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--strong-on); color: var(--on-strong); display: grid; place-items: center; transition: background 0.2s, transform 0.18s; }
 .round:hover:enabled { background: rgb(255 255 255 / 0.996); } .round:active { transform: scale(0.98); } .round:disabled { opacity: 0.3; cursor: default; } .round svg path { fill: var(--on-strong); stroke: none; }
 #labTrack { flex: 1; min-width: 0; height: 2.7rem; overflow: visible; }
+
+#lab .headline { transition: opacity 0.35s; } body[data-ready] #lab.near .headline { opacity: 0; } body[data-ready] #lab:not(.near) .headline { opacity: 1; }
+#lab .back { width: auto; margin: 0; height: 2.4rem; visibility: hidden; opacity: 0; } #lab.near .back { visibility: visible; opacity: 1; }
+#labTip { z-index: 4; } #labTip b { margin-right: 0.6rem; }
+#labInfo { position: absolute; left: 2rem; top: 8.6rem; width: 24rem; z-index: 2; padding: 1rem 1.2rem 1.2rem; background: var(--page-on); }
+#labInfo h2 { font-size: 1.5rem; font-weight: 690; } #labInfo p { margin-top: 0.4rem; color: var(--soft); font-size: 1.07rem; }
+#labInfo div { display: flex; gap: 0.6rem; } #labInfo .second { width: auto; flex: 1; height: 2.3rem; margin-top: 0.9rem; padding: 0 0.5rem; font-size: 0.97rem; } #labInfo .second:disabled { border-color: var(--line); color: var(--soft); background: none; cursor: default; }
 
 /* ---------- Evidence ---------- */
 #evidence aside { position: absolute; inset: 0 auto 0 0; width: 28rem; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
@@ -186,7 +193,11 @@ body[data-view="lab"] #lab { visibility: visible; opacity: 1; transition: opacit
 .todo { margin-top: 0.8rem; padding: 0.85rem 1.2rem 0.95rem; background: var(--side); border-left: 3px solid var(--red); }
 .todo > div { display: flex; justify-content: space-between; align-items: center; }
 .todo h2 { font-size: 1.25rem; font-weight: 660; }
-.todo .second { height: 2rem; font-size: 0.95rem; }
+.todo .second { height: 2rem; font-size: 0.95rem; } .todo .buttons { display: flex; gap: 0.6rem; }
+.todo.done { border-color: var(--pale); }
+.marked { display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 2rem; border-top: 1px solid var(--line); color: var(--soft); } .marked[hidden] { display: none; }
+.marked button { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.row b.marked-row { text-decoration: line-through; text-decoration-thickness: 1px; opacity: 0.65; }
 .todo p { color: var(--soft); margin-top: 0.2rem; }
 .todo ol { padding-left: 1.3rem; margin-top: 0.25rem; font-size: 1.07rem; }
 .todo li { margin-top: 0.2rem; } .todo li::marker { color: var(--red); font-weight: 690; }
@@ -222,12 +233,12 @@ svg .tag { fill: var(--on-strong); font-weight: 600; }
 #answer { transition: color 0.25s; }
 
 /* ---------- Machines ---------- */
-#machines aside { position: absolute; inset: 0 auto 0 0; width: 28rem; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+#machines aside, #live aside { position: absolute; inset: 0 auto 0 0; width: 28rem; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
 .sum { padding: 1.3rem 2rem 1rem; } .sum h2 { font-size: 1.5rem; } .sum p { color: var(--soft); margin-top: 0.3rem; }
 #machines .row { grid-template-columns: 2.2rem 1fr 7.4rem 6.6rem; }
-#machines article { position: absolute; inset: 0 0 0 28rem; overflow-y: auto; padding: 1.4rem 2.3rem 2rem 2.6rem; }
+#machines article, #live article { position: absolute; inset: 0 0 0 28rem; overflow-y: auto; padding: 1.4rem 2.3rem 2rem 2.6rem; }
 #machines h1 { font-size: 2.05rem; margin-top: 1.5rem; }
-#machines .lead { font-size: 1.14rem; margin-top: 0.35rem; }
+#live h1 { font-size: 2.05rem; } #machines .lead, #live .lead { font-size: 1.14rem; margin-top: 0.35rem; }
 #machineChart { margin-top: 1.1rem; min-height: 21rem; }
 .path { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
 .path li { position: relative; }
@@ -236,6 +247,24 @@ svg .tag { fill: var(--on-strong); font-weight: 600; }
 .path button:hover { background: var(--line); border-color: var(--ink); }
 .path b, .path span { display: block; } .path b { font-weight: 660; font-size: 1.07rem; } .path span { color: var(--soft); margin-top: 0.15rem; }
 .path .here p { border-color: var(--red); }
+
+/* ---------- Live ---------- */
+#live .row { grid-template-columns: 6.4rem 1fr 8.6rem; }
+#live .bad { color: var(--red); } #live .lead { max-width: 58rem; }
+#live .todo { margin-top: 1.1rem; }
+.two { gap: 2rem 3.4rem; margin-top: 2rem; } .two .block > p { margin-bottom: 0.7rem; font-size: 1rem; }
+.bars > div { display: grid; grid-template-columns: 10.5rem 1fr 4rem; gap: 0.9rem; align-items: center; height: 2.1rem; }
+.bars b, .logins b { font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bars > div > span:last-child { text-align: right; color: var(--soft); }
+.bar-line { height: 0.75rem; background: var(--side); border-right: 2px solid var(--ink); } .bar-line i { display: block; height: 100%; background: var(--grey); }
+.bars .over b, .bars .over > span:last-child { color: var(--ink); font-weight: 690; } .over .bar-line i { background: var(--red); }
+.logins > div { display: grid; grid-template-columns: 6.4rem 1fr 1.6rem 1fr 3.4rem; gap: 0.5rem; align-items: center; height: 1.95rem; border-bottom: 1px solid var(--line); }
+.logins span { color: var(--soft); } .logins span:last-child { text-align: right; font-size: 0.93rem; }
+.logins i { height: 1.5px; background: var(--grey); position: relative; } .logins i::after { content: ""; position: absolute; right: 0; top: -0.2rem; width: 0.42rem; height: 0.42rem; border: solid var(--grey); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.logins .new i { background: var(--red); } .logins .new i::after { border-color: var(--red); }
+.steps { margin-top: 1.6rem; padding-left: 1.4rem; font-size: 1.14rem; } .steps li { margin-top: 0.7rem; }
+.steps dl { margin: 0.6rem 0 0.4rem; display: grid; grid-template-columns: auto 1fr; gap: 0.6rem 1.6rem; align-items: center; } .steps dd { margin: 0; color: var(--soft); }
+.steps code { font: 560 1rem/1 Consolas, Menlo, monospace; background: var(--side); border: 1px solid var(--line); padding: 0.55rem 0.8rem; display: inline-block; }
 
 /* ---------- Results ---------- */
 .curve { stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -260,8 +289,8 @@ svg .tag { fill: var(--on-strong); font-weight: 600; }
   .bar { grid-template-columns: auto 1fr auto; padding: 0 1.2rem; }
   .bar nav { padding-left: 1.6rem; gap: 1.3rem; }
   .pick span { display: none; }
-  #evidence aside, #machines aside { width: 24rem; }
-  #machines article { left: 24rem; padding: 1.2rem 1.4rem; }
+  #evidence aside, #machines aside, #live aside { width: 24rem; }
+  #machines article, #live article { left: 24rem; padding: 1.2rem 1.4rem; }
   #case { left: 24rem; padding: 1.2rem 1.4rem; }
   .row { grid-template-columns: 2.2rem 1fr 3.2rem 2.6rem 2.6rem 3.4rem 1.2rem; padding: 0 0.9rem 0 1.2rem; }
   .wide .row { grid-template-columns: 4rem 1fr 3rem 2rem 2.3rem 3rem 1.1rem; }
@@ -281,9 +310,9 @@ svg .tag { fill: var(--on-strong); font-weight: 600; }
   .headline p { font-size: 1.07rem; margin-top: 0.5rem; }
   .panel { width: 100%; padding: 0.7rem 1rem 1rem; }
   #where { right: 1rem; top: 7.2rem; } #where button { min-width: 0; padding: 0 0.7rem; } #lab .light { right: 1rem; top: 10.4rem; bottom: auto; }
-  #lab .headline { width: 56vw; } main > #lab { inset: 0; } #labNote { position: static; max-width: none; padding: 0; } #labPanel { bottom: 0; }
+  #lab .headline { width: 56vw; } #labInfo { left: 1rem; right: 1rem; top: 13.4rem; width: auto; padding: 0.6rem 0.9rem 0.8rem; } #labInfo p { display: none; } #lab .back { left: 1rem; top: 7.2rem; } main > #lab { inset: 0; } #labNote { position: static; max-width: none; padding: 0; } #labPanel { bottom: 0; }
   main > #evidence { overflow: auto; }
-  #evidence aside, #case, #machines aside, #machines article { position: static; width: auto; }
+  #evidence aside, #case, #machines aside, #machines article, #live aside, #live article { position: static; width: auto; }
   .path { grid-template-columns: 1fr; }
   .path li + li::before { left: 50%; top: -1.1rem; transform: rotate(135deg); }
   .list { max-height: 34vh; }
@@ -292,7 +321,7 @@ svg .tag { fill: var(--on-strong); font-weight: 600; }
   .formula .sign { padding: 0 0.8rem; }
   .legend { flex-wrap: wrap; justify-content: flex-start; row-gap: 0.3rem; }
   .chart { overflow: visible; }
-  .lab, .blocks { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
+  .lab, .blocks { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; } .steps dl { grid-template-columns: 1fr; }
   #try, .page { padding: 1.4rem 1rem 2rem; }
   #try h1, #results h1 { font-size: 1.9rem; }
 }
@@ -302,7 +331,7 @@ svg .tag { fill: var(--on-strong); font-weight: 600; }
 .slow b { display: block; font-weight: 660; }
 .go { padding: 0 1.05rem; font-weight: 660; }
 .controls > .go { background: var(--strong-on); color: var(--on-strong); border-color: var(--strong); justify-content: center; white-space: nowrap; }
-body:is([data-view="results"], [data-view="machines"]) #demo { visibility: visible; }
+body:is([data-view="results"], [data-view="machines"], [data-view="live"], [data-view="lab"]) #demo { visibility: visible; }
 @media (max-width: 860px) { .go { display: none !important; } }
 .caption { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; min-height: 7.2rem; padding: 1.1rem 8vw 1.3rem; display: grid; place-items: center; background: rgb(9 15 28 / 0.94); opacity: 0; transform: translateY(100%); transition: opacity 0.45s, transform 0.55s var(--glide); pointer-events: none; }
 body.demo .caption { opacity: 1; transform: none; }
@@ -315,7 +344,8 @@ body.demo.counting .panel { opacity: 1; }
 body.demo .panel .main, body.demo .pager { display: none; }
 body.demo main > section:not(#city) { bottom: 7.2rem; }
 body.demo #pins { bottom: 7.2rem; }
+body.demo main > #lab { bottom: 0; } body.tour #labPins { display: none; } body.demo #lab #labWait, body.demo :is(#where, #labNote, #labInfo, .light) { display: none; } body.demo #lab.near .back, body.demo #lab .headline { opacity: 0 !important; visibility: hidden; }
 body.demo.ending .caption p { font-size: 2.5rem; font-weight: 620; }
 body.paused .caption::after { content: "Paused"; position: absolute; right: 2rem; top: 1rem; color: var(--soft); }
 .speed { position: fixed; right: 0.6rem; bottom: 0.5rem; z-index: 9; background: var(--page-on); color: var(--soft); padding: 0.3rem 0.6rem; }
-@media (min-width: 861px) { body:is([data-view="results"], [data-view="machines"]) .controls { justify-content: flex-end; } body:is([data-view="results"], [data-view="machines"]) .controls > :not(#demo) { display: none; } }
+@media (min-width: 861px) { body:is([data-view="results"], [data-view="machines"], [data-view="live"], [data-view="lab"]) .controls { justify-content: flex-end; } body:is([data-view="results"], [data-view="machines"], [data-view="live"], [data-view="lab"]) .controls > :not(#demo) { display: none; } }

@@ -11,7 +11,7 @@ export function table(kit, signs) {
   const edge = (x, z, w, d) => { kit.box(x, -0.1, z, w, 0.34, d, '#ffffff', { solid: false, glow: ['#fbfaf3', 1.25] }); const n = Math.round(Math.max(w, d) / 3); for (let i = 0; i < n; i++) kit.lamp(x + (w > d ? -w / 2 + w * (i + 0.5) / n : 0), 0.6, z + (w > d ? 0 : -d / 2 + d * (i + 0.5) / n), '#fbf6e6', 0.55, 3.2); };
   edge(56, -0.2, 113.4, 0.85); edge(56, 36.2, 113.4, 0.85); edge(-0.2, 18, 0.85, 36); edge(112.2, 18, 0.85, 36);
   // the names that can be read in the videos
-  for (const [t, x, s] of [['TOLL PLAZA', 60.5, 1], ['SMART HOME', 76, 1], ['SEWAGE TREATMENT PLANT', 92.5, 1], ['AIRPORT', 5, -1], ['DATA CENTER', 25, -1]]) signs.plate(t, x, 0.255, s > 0 ? 36.2 : -0.2, t.length * 0.47, 0.72, { flat: true, ry: s > 0 ? 0 : PI, ink: '#1d2024', back: null });
+  for (const [t, x, s] of [['TOLL PLAZA', 60.5, 1], ['SMART HOME', 76, 1], ['SEWAGE TREATMENT PLANT', 92.5, 1], ['AIRPORT', 5, -1], ['DATA CENTER', 25, -1], ['HOSPITAL', 41, -1], ['SHOPPING MALL', 73, -1], ['HOTEL', 86.5, -1]]) signs.plate(t, x, 0.255, s > 0 ? 36.2 : -0.2, t.length * 0.47, 0.72, { flat: true, ry: s > 0 ? 0 : PI, ink: '#1d2024', back: null });
 }
 
 /* The body of one console: x along the table, z outwards. Also used to light it up. */
@@ -35,6 +35,19 @@ export function consoles(kit, signs) {
   });
   for (const [x, z, ry] of CONSOLES) one(x, z, ry);
   for (const s of [1, -1]) for (let i = 0; i < 8; i++) { const x = 6.2 + i * 15.55; if (x < 112) kit.box(x, FLOOR, s > 0 ? 37 : -1, 5.9, 10.1, 0.3, '#e6e9ec', { solid: false, as: 'satin' }); }
+}
+
+/* The trap: an ordinary computer on a small desk. It is not in the real lab, so it is only shown when it is switched on. */
+export const TRAP = [108, 41.5];
+export const trapBody = () => new THREE.BoxGeometry(9.2, 5.6, 1).translate(0, 1.5, -1.05);
+export function trap(kit) {
+  kit.at(TRAP[0], 0, TRAP[1], 0, () => {
+    kit.box(0, -3.5, 0, 11, 0.4, 5.6, '#b98d5e', { solid: false, as: 'satin' }); for (const x of [-5.1, 5.1]) for (const z of [-2.4, 2.4]) kit.box(x, FLOOR, z, 0.45, 7.1, 0.45, '#4a4f57', { solid: false, as: 'satin' });
+    kit.box(0, -1.25, -1.1, 9, 5.4, 0.5, '#16181d', { solid: false, as: 'satin' }); kit.box(0, -0.95, -0.82, 8.4, 4.8, 0.06, '#1c3566', { solid: false, glow: ['#4f86e8', 0.9] });
+    kit.box(0, -3.1, -1.2, 1, 2, 0.4, '#23262c', { solid: false }); kit.box(0, -3.1, -1.2, 3, 0.15, 1.6, '#23262c', { solid: false });
+    kit.box(-0.5, -3.1, 1.5, 5.4, 0.2, 1.5, '#24272d', { solid: false }); kit.box(3.3, -3.1, 1.5, 0.7, 0.22, 1, '#24272d', { solid: false });
+    kit.box(3.6, FLOOR, -0.4, 2, 4.6, 4.2, '#1b1e23', { solid: false, as: 'satin' }); kit.box(3.6, FLOOR + 3.6, 1.72, 0.3, 0.3, 0.05, '#fff', { solid: false, glow: ['#4dff88', 3] });
+  });
 }
 
 export function room(kit, signs, top, near) {

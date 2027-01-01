@@ -156,14 +156,31 @@ export function capitol(kit, small) {
   kit.fence([[66.4, 13.2], [66.4, 1]], 'white'); kit.fence([[53.3, 1], [66.4, 1]], 'white'); for (const [cx, cz, c] of [[57.4, 10.9, '#26292e'], [62.4, 11, '#e9e9e7']]) small.car(cx, cz + 0.4, 0, c); for (let i = 0; i < 6; i++) kit.lamp(x - 5 + i * 2, 0.8, z + 3.6, '#ffcf86', 0.7, 3);
 }
 
-export function redwhite(kit, small) {
-  const R = '#84404b', W = '#ece7e4', x = 72.7, z = 7, h = 5.6, win = { light: '#fff1e2', power: 2, lit: 0.96, fw: 0.74, fh: 0.5 };
-  kit.box(x, 0, z, 10.4, h, 4, W); kit.box(x, h, z, 10.6, 0.2, 4.2, '#f7f4f2', { solid: false }); kit.box(x, h + 0.2, z, 10, 0.12, 3.6, '#cfc9c6', { solid: false });
-  for (const [cx, w] of [[-3.05, 3.5], [3.05, 3.5]]) for (const [side, s] of [['s', 1], ['n', -1]]) kit.windows(x + cx, 0.45, z + s * 2, w, h - 0.6, side, 7, 6, win);
-  for (const [cx, w, d, H] of [[-5.15, 1.4, 4.5, h + 0.75], [0, 2.7, 4.7, h + 0.9], [5.15, 1.4, 4.5, h + 0.75]]) { kit.box(x + cx, 0, z, w, H, d, R); kit.box(x + cx, H, z, w + 0.12, 0.14, d + 0.12, '#96505b', { solid: false }); for (const [side, s] of [['s', 1], ['n', -1]]) { if (cx) kit.windows(x + cx, 0.6, z + s * d / 2, w * 0.86, h - 0.6, side, 2, 8, { ...win, fw: 0.6, fh: 0.44 }); else { kit.windows(x - 0.85, 0.6, z + s * d / 2, 0.8, h - 0.4, side, 1, 8, { ...win, fw: 0.8, fh: 0.44 }); kit.windows(x + 0.85, 0.6, z + s * d / 2, 0.8, h - 0.4, side, 1, 8, { ...win, fw: 0.8, fh: 0.44 }); kit.windows(x, 0.5, z + s * (d / 2 + 0.01), 0.85, h - 0.2, side, 1, 9, { ...win, fw: 0.95, fh: 0.8, power: 2.6 }); } } if (cx) kit.windows(x + cx + Math.sign(cx) * 0.7, 0.6, z, 4, h - 0.6, cx > 0 ? 'e' : 'w', 6, 7, { ...win, fw: 0.5, fh: 0.46 }); }
+/* The shopping mall: red towers, two white fronts full of windows, shops on the ground floor. */
+export function mall(kit, small, signs) {
+  const R = '#84404b', W = '#ece7e4', x = 73, z = 7, h = 4.1, shop = 1.05, win = { light: '#fff1e2', power: 2.1, lit: 0.97, fw: 0.8, fh: 0.62 };
+  kit.box(x, 0, z, 11, h, 4, W); kit.box(x, h, z, 11.2, 0.2, 4.2, '#f7f4f2', { solid: false }); kit.box(x, h + 0.2, z, 10.6, 0.12, 3.6, '#cfc9c6', { solid: false });
+  for (const cx of [-3.25, 3.25]) for (const [side, s] of [['s', 1], ['n', -1]]) {
+    kit.windows(x + cx, shop + 0.3, z + s * 2, 3.7, h - shop - 0.5, side, 9, 4, win);
+    // shops: one wide window each, under a coloured awning
+    kit.windows(x + cx, 0.1, z + s * 2.01, 3.7, shop - 0.25, side, 4, 1, { light: '#ffd9a0', power: 2.3, lit: 1, fw: 0.9, fh: 0.94 }); for (let i = 0; i < 4; i++) kit.box(x + cx - 1.39 + i * 0.925, shop - 0.16, z + s * 2.22, 0.84, 0.07, 0.5, ['#b3262a', '#e9e4dc', '#2d6f8e', '#d99a2b'][(i + (cx > 0 ? 2 : 0)) % 4], { rx: s * 0.3, solid: false }); kit.lamp(x + cx, 0.7, z + s * 2.8, '#ffd9a0', 1.3, 3.2);
+  }
+  for (const [cx, w, d, H] of [[-5.55, 1.4, 4.5, h + 0.6], [0, 2.8, 4.7, h + 0.75], [5.55, 1.4, 4.5, h + 0.6]]) {
+    kit.box(x + cx, 0, z, w, H, d, R); kit.box(x + cx, H, z, w + 0.12, 0.14, d + 0.12, '#96505b', { solid: false });
+    for (const [side, s] of [['s', 1], ['n', -1]]) {
+      if (cx) kit.windows(x + cx, 0.5, z + s * d / 2, w * 0.86, h - 0.5, side, 2, 6, { ...win, fw: 0.6, fh: 0.46 });
+      else { for (const q of [-0.95, 0.95]) kit.windows(x + q, 1.5, z + s * d / 2, 0.75, h - 1.4, side, 1, 5, { ...win, fw: 0.8, fh: 0.46 }); kit.windows(x, 0.1, z + s * (d / 2 + 0.01), 1, h - 0.1, side, 1, 6, { ...win, fw: 0.95, fh: 0.84, power: 2.7 }); }
+    }
+    if (cx) kit.windows(x + cx + Math.sign(cx) * 0.7, 0.5, z, 4, h - 0.5, cx > 0 ? 'e' : 'w', 6, 5, { ...win, fw: 0.5, fh: 0.5 });
+  }
+  // the name on the roof, to both sides of the table
+  for (const s of [1, -1]) { signs.plate('SHOPPING MALL', x, h + 1.5, z + s * 2.5, 7.2, 1, { back: '#6d1f2b', ink: '#fff6ea', light: 1.5, ry: s > 0 ? 0 : PI }); for (const q of [-3, -1, 1, 3]) kit.tube(x + q, h + 0.2, z + s * 2.3, 0.04, 1.5, '#d9d6d2', { n: 6, solid: false }); kit.lamp(x, h + 1.5, z + s * 3.1, '#ffe9d2', 1, 3.6); }
+  for (const s of [1, -1]) kit.box(x, h + 0.98, z + s * 2.36, 7.34, 1.06, 0.24, '#5a1822', { solid: false });
+  kit.tube(x, h + 0.89, z, 0.95, 0.5, W, { n: 28, solid: false }); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; kit.tube(x + Math.cos(a) * 0.98, h + 0.89, z + Math.sin(a) * 0.98, 0.05, 0.6, '#ffffff', { n: 6, solid: false }); } kit.tube(x, h + 1.46, z, 1.08, 0.08, '#ffffff', { n: 28, solid: false });
   // things on the roof
-  kit.tube(x, h + 1.05, z, 0.95, 0.5, W, { n: 28, solid: false }); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; kit.tube(x + Math.cos(a) * 0.98, h + 1.05, z + Math.sin(a) * 0.98, 0.05, 0.6, '#ffffff', { n: 6, solid: false }); } kit.tube(x, h + 1.62, z, 1.08, 0.08, '#ffffff', { n: 28, solid: false }); for (const s of [-1, 1]) { kit.box(x + s * 5.1, h + 0.9, z - 0.8, 0.8, 0.5, 0.8, '#cfcac7', { solid: false }); kit.lattice(x + s * 5.1, h + 1.4, z - 0.8, 0.3, 0.9, 0.3, '#e7e7e6', { r: 0.02, steps: 3 }); }
+  for (const q of [-4.4, 4.4]) { kit.box(x + q, h + 0.3, z - 0.8, 0.8, 0.5, 0.8, '#cfcac7', { solid: false }); kit.lattice(x + q, h + 0.8, z - 0.8, 0.3, 0.9, 0.3, '#e7e7e6', { r: 0.02, steps: 3 }); }
   kit.box(x, 0, z + 2.9, 2.8, 0.14, 1.1, '#e3dcd8', { solid: false }); kit.box(x, 1.25, z + 2.9, 3, 0.14, 1.2, '#f4f1ef', { solid: false }); for (const s of [-1.3, 1.3]) kit.tube(x + s, 0, z + 3.35, 0.06, 1.25, '#f4f1ef', { n: 8, solid: false }); kit.lamp(x, 0.9, z + 3.4, '#fff0da', 1.3, 3.4);
+  for (const [q, d, c] of [[-4.4, 2.9, '#2d6f8e'], [-2.6, 3.2, '#d9b04a'], [-0.5, 3.9, '#c43a42'], [0.6, 3.7, '#8a8f98'], [2.3, 3, '#4a8a6a'], [4, 3.2, '#a7a39b']]) small.figure(x + q, z + d, c, rand() * 6, 0.02);
   for (let i = 0; i < 6; i++) { small.car(68.2 + i * 0.95, 11.2, PI / 2, ['#c02028', '#eeeeec', '#b51d25', '#2a2d33', '#d5d8db', '#a81f26'][i]); } for (let i = 0; i < 5; i++) small.car(79.2, 3.4 + i * 1.1, 0, ['#b91f26', '#c5262b', '#e8e8e6', '#ad1c22', '#c9242b'][i]);
   small.hedge(67, 13.4, 79.8, 13.4, 0.36, { autumn: 0.4 }); for (let i = 0; i < 8; i++) small.tree(67.6 + i * 1.65, 12.9, between(0.62, 0.9)); for (let i = 0; i < 9; i++) small.tree(80.3, 2 + i * 1.3, between(0.7, 0.95)); small.hedge(80.4, 1.4, 80.4, 13, 0.45); kit.strip(80.9, 2, 80.9, 13); kit.fence([[66.8, 1], [80.7, 1]], 'white'); kit.strip(67.2, 12.4, 79.6, 12.4); for (const px of [69, 76.4]) small.lampPost(px, 11.9, { h: 2.2, arms: 1, spill: 0.55 });
 }

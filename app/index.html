@@ -13,6 +13,7 @@
   <strong>Lateral movement detector</strong>
   <nav aria-label="Pages">
     <button type="button" data-page="city">Alerts</button>
+    <button type="button" data-page="live">Live</button>
     <button type="button" data-page="try">Try an attack</button>
     <button type="button" data-page="machines">Machines</button>
     <button type="button" data-page="results">Results</button>
@@ -60,23 +61,28 @@
   </section>
 
   <section id="lab" aria-label="My lab">
-    <canvas id="labCanvas" aria-label="3D model of the cyber lab. Every console around the table is a computer. Drag to turn it, scroll to zoom, click a console to start the attack there."></canvas>
+    <canvas id="labCanvas" aria-label="3D model of the cyber lab. Every console around the table is a computer. Drag to turn it, scroll to zoom, click a building to fly to it, or a console to start the attack there."></canvas>
     <div id="labPins" aria-hidden="true"></div>
     <div class="headline"><h1 id="labTitle">My lab</h1><p id="labWords" aria-live="polite"></p></div>
+    <div class="tip" id="labTip" aria-hidden="true"></div>
+    <button type="button" class="second back" id="labWhole">Whole lab</button>
+    <div id="labInfo" aria-live="polite" hidden><h2 id="labInfoName"></h2><p id="labInfoText"></p><div><button type="button" class="second" id="labTarget"></button><button type="button" class="second" id="labStart"></button></div></div>
     <div class="switcher light" role="group" aria-label="Light">
       <button type="button" data-light="day" aria-pressed="false">Day</button><button type="button" data-light="evening" aria-pressed="false">Evening</button><button type="button" data-light="night" aria-pressed="true">Night</button>
     </div>
     <div class="panel" id="labPanel">
       <div class="pager"><span id="labPlace"></span></div>
       <h2><span id="labWho"></span><span id="labClock"></span></h2>
-      <div id="labSetup"><label>Attacker starts at<select id="labFrom"></select></label><label>Wants to break<select id="labGoal"></select></label></div>
+      <div id="labSetup"><label>Attacker starts at<select id="labFrom"></select></label><label>Wants to break<select id="labGoal"></select></label>
+        <label>Attacker<select id="labHow"><option value="fast">In a hurry</option><option value="slow">Patient</option><option value="other">Without NTLM</option></select></label>
+        <label>Trap computer<button type="button" role="switch" id="labTrap" class="switch" aria-checked="false" aria-label="Trap computer"><i></i></button></label></div>
       <dl id="labCounts" hidden><dt id="labNew"></dt><dd id="labNewText"></dd><dt id="labLimit"></dt><dd id="labLimitText"></dd></dl>
       <div class="player"><button type="button" id="labPlay" class="round" aria-label="Play the attack"></button><svg id="labTrack" aria-hidden="true"></svg></div>
       <button type="button" class="main" id="labCut" hidden>Disconnect this computer</button>
       <button type="button" class="second" id="labWait" hidden>Do nothing</button>
       <button type="button" class="main" id="labAgain" hidden>Start again</button>
     </div>
-    <p class="note" id="labNote">This is an example, not real lab data. To watch the lab live, the detector needs its login records and machine readings.</p>
+    <p class="note" id="labNote">This is an example, not real lab data. The trap is our idea, it does not stand in the lab. To watch the lab live, the detector needs its login records and machine readings.</p>
   </section>
 
   <section id="evidence" aria-label="Evidence">
@@ -84,6 +90,7 @@
       <div class="tabs" id="tabs"></div>
       <div class="row head" id="head"></div>
       <div class="list" id="list"></div>
+      <div class="marked" id="marked" hidden><span></span><button type="button">Clear</button></div>
       <div class="foot">
         <label for="reveal">Show the real attacks</label>
         <button type="button" role="switch" id="reveal" class="switch" aria-checked="false"><i></i></button>
@@ -117,6 +124,8 @@
     <p class="small" id="tryNote"></p>
   </section>
 
+  <section id="live" aria-label="Live"><div id="livePage"></div></section>
+
   <section id="machines" aria-label="Machines"><div id="machinesPage"></div></section>
 
   <section id="results" aria-label="Results"><div class="page" id="resultsPage"></div></section>
@@ -132,6 +141,7 @@
 <script src="data/computers.js"></script>
 <script src="data/results.js"></script>
 <script src="data/machines.js"></script>
+<script src="data/watched.js"></script>
 <script src="lib/three.js"></script>
 <script src="lib/lenis.js"></script>
 <script src="js/night.js"></script>
@@ -140,7 +150,9 @@
 <script src="js/screens.js"></script>
 <script src="js/machines.js"></script>
 <script src="js/app.js"></script>
+<script src="js/marks.js"></script>
 <script src="js/lab.js"></script>
+<script src="js/live.js"></script>
 <script src="js/demo.js"></script>
 </body>
 </html>

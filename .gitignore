@@ -26,3 +26,6 @@ Thumbs.db
 # Files from other projects
 Claude outputs/
 node_modules/
+
+# Live mode: which alerts the team marked as false
+data/live_marks.json

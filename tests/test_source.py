@@ -107,6 +107,13 @@ class SourceDetectorTest(unittest.TestCase):
         visit(d, 40)
         self.assertEqual(visit(d, LIMIT, start=START + DAY, first=400)[0].usual, 0)
 
+    def test_a_false_alarm_raises_the_limit_of_this_computer(self):
+        d = detector()
+        d.mark_false("C69")
+        self.assertEqual(visit(d, 2 * LIMIT - 1), [])
+        self.assertEqual(len(visit(d, 1, start=START + HOUR, first=300)), 1)          # raised, not switched off
+        self.assertEqual(len(visit(d, LIMIT, start=START + 2 * HOUR, src="C70", first=500)), 1)     # others stay the same
+
     def test_logins_must_come_in_order(self):
         d = detector()
         d.login(START, "U1", "C1", "C2")

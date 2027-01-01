@@ -16,7 +16,7 @@ export function makeSigns(kit, scene, patch) {
     screens,
     plate(text, x, y, z, w, h, o = {}) {
       const map = canvas(Math.round(w / h * 128), 128, (g, W, H) => { if (o.back) { g.fillStyle = o.back; g.fillRect(0, 0, W, H); } g.fillStyle = o.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 104; g.font = font(px, 600); while (g.measureText(text).width > W * 0.96 && px > 20) g.font = font(--px, 600); g.fillText(text, W / 2, H / 2 + 5); });
-      put(map, x, y, z, w, h, o.flat ? [-PI / 2 + (o.tilt || 0), o.ry || 0] : [0, o.ry || 0], { clear: !o.back, light: 0 });
+      put(map, x, y, z, w, h, o.flat ? [-PI / 2 + (o.tilt || 0), o.ry || 0] : [0, o.ry || 0], { clear: !o.back, light: o.light || 0 });
     },
     touch(x, y, z, w, h, tilt) { put(canvas(512, 372, (g, W, H) => { g.fillStyle = '#0a0d13'; g.fillRect(0, 0, W, H); g.fillStyle = '#121824'; for (let i = 0; i < 6; i++) g.fillRect(24 + i % 3 * 160, 90 + Math.floor(i / 3) * 130, 144, 112); g.fillStyle = '#2f6d9c'; for (let i = 0; i < 6; i++) g.fillRect(40 + i % 3 * 160, 110 + Math.floor(i / 3) * 130, 60 + i * 9, 6); g.fillStyle = '#55708c'; g.font = font(24, 600); g.fillText('SYSTEM STATUS', 24, 52); }), x, y, z, w, h, [-PI / 2 + tilt, 0], { rough: 0.15, light: 0.8 }); },
     screen(x, y, z, w, h, ry, lines) { put(canvas(1024, Math.round(1024 * h / w), (g, W, H) => { g.fillStyle = '#0b1224'; g.fillRect(0, 0, W, H); lines.forEach((t, i) => { g.fillStyle = i ? '#1a2a52' : '#1f6fd6'; g.fillRect(20, 16 + i * 104, W - 40, 88); g.fillStyle = i ? '#ffd96a' : '#fff'; g.font = font(58, 700); g.fillText(t, 48, 82 + i * 104); }); }), x, y, z, w, h, [0, ry], { light: 1.5 }); },

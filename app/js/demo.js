@@ -1,4 +1,5 @@
 /* The demo: the app presents itself. Start it with the button, with the key D, or by opening index.html?demo.
+   On the page My lab, it presents the lab.
    Space pauses it, Escape or a click stops it. All numbers in the texts are read from the data. */
 'use strict';
 
@@ -104,7 +105,7 @@ async function script(run) {
   await tell('Most later attacks stayed hidden, because they used only computers that the account already knew. So we built a second detector.', run, 1500);
 
   // ---------- The hacked computer ----------
-  const S = R.source_test[0]; let place = day().sources.findIndex(s => s.time >= 0 && s.real);
+  const S = R.source_test[0]; let place = daySources().findIndex(s => s.time >= 0 && s.real);
   if (place >= 0) {
     state.model = 2; state.reveal = false; chooseList('alerts', place); go('city'); wholeCity(); clock = START; played = false; drawPanel(); moveArcs(); choosePins();
     const found = item(), spot = sources[0];
@@ -135,24 +136,74 @@ async function script(run) {
   city.drift(2); await wait(60000, run);
 }
 
+/* The demo of My lab. The attack in it is the same example as on the page. */
+async function labScript(run) {
+  const place = name => PLACES.findIndex(p => p.name === name), until = async test => { while (!test()) await wait(120, run); }, set = (how, trap) => { lab.how = how; lab.trap = trap; resetLab(); drawLab(); };
+  const source = LAB[4].name, L = LAB_LIMIT, seen = () => lab.attack.filter(a => a.minute <= lab.alert.minute).length;
+  lab.from = 4; lab.goal = 5; set('fast', false); await wait(350, run);                 // full screen changes the size first
+  document.body.classList.add('tour'); lab.view.resize(); wholeLab(0); lab.view.drift(-0.35);
+  await tell(`This is our cyber lab: a small city on one table, with ${LAB.length} computers around it.`, run, 1700);
+  lab.view.drift(0.5); visitPlace(place('Metro'), 3.2);
+  await tell('Each computer controls a part of the city. This one drives the metro.', run, 2600);
+  visitPlace(place('Shopping mall'), 3, [-0.2, 0.42, 0.9]);
+  await tell('This one runs the shopping mall: its air conditioning, its lights and its screens.', run, 2200);
+  visitPlace(place('Refinery'), 3, [0.5, 0.6, 0.7]);
+  await tell('And this one opens and closes the valves of a refinery.', run, 2600);
+
+  // ---------- In a hurry ----------
+  document.body.classList.remove('tour'); visitPlace(place(source), 3); lab.view.drift(0);
+  await tell(`Now a hacker takes over one computer: ${source}. The target is the pump of the sewage plant.`, run, 2000);
+  wholeLab(2.4); await wait(2300, run); document.body.classList.add('counting'); playLab();
+  await tell(`Every red line is a login to a computer that ${source} had never used before.`, run); await until(() => labAlarm());
+  await tell(`${seen()} new computers in ${lab.alert.minute - LAB_FIRST} minutes. Our detector gives an alert, and says: disconnect this computer.`, run, 700);
+  answerLab('cut');
+  await tell('The hacker is cut off. The pump keeps running.', run, 1500);
+
+  // ---------- Patient ----------
+  document.body.classList.remove('counting'); set('slow', false); lab.view.drift(0.4);
+  await tell('But what if the hacker is patient, and waits two days before each new computer?', run, 500);
+  lab.view.drift(0); document.body.classList.add('counting'); playLab();
+  await tell(`Then there are never ${L} new computers in 7 days, and the detector stays silent.`, run); await until(() => labAlarm());
+  document.body.classList.remove('counting'); visitPlace(place('Sewage plant'), 2.6, [0.1, 0.7, 0.8]);
+  await tell(`On ${labTime(lab.breaks).toLowerCase()}, the pump gets a wrong order and its numbers stop fitting together. Is it broken?`, run, 1600);
+  await tell(`No. ${source} had just logged in to its computer for the first time. Both signs together mean: this is an attack.`, run, 800);
+
+  // ---------- The trap ----------
+  set('slow', true); wholeLab(2.6);
+  await tell('We want to know it earlier. So we add a trap: a spare computer that nobody needs.', run, 1400);
+  document.body.classList.add('counting'); playLab();
+  await tell('The same patient hacker, the same slow way.', run); await until(() => labAlarm());
+  await tell(`One login to the trap is enough. We see the hacker on ${labTime(lab.alert.minute).toLowerCase()}, before the pump is reached.`, run, 1300);
+  answerLab('cut'); document.body.classList.remove('counting');
+
+  // ---------- The end ----------
+  const S = DATA.results.source_test[0]; lab.view.drift(-0.5);
+  await tell(`The logins in this lab are made up. On real data, the detector found ${S.hours_found} of ${S.hours_attacked} attacked hours with ${S.alerts} alerts.`, run, 1200);
+  document.body.classList.add('ending');
+  await tell('Lateral movement detector. A cyberlab project by Harshit Banawal and Palak Singh.', run, 5200);
+}
+
 function startDemo(full) {
-  if (!city) return;
+  const inLab = state.view === 'lab'; if (inLab ? !lab.view : !city) return;
   stopDemo(); demo.on = true; const run = demo.run;
   if (full) document.documentElement.requestFullscreen?.().catch(() => {});
   document.body.classList.add('demo'); $('demo').textContent = 'Stop demo'; hideTip(); forgetSizes();
-  script(run).then(() => { if (run === demo.run) stopDemo(); }, why => { if (why !== 'stopped') { console.warn(why); if (run === demo.run) stopDemo(); } });
+  (inLab ? labScript : script)(run).then(() => { if (run === demo.run) stopDemo(); }, why => { if (why !== 'stopped') { console.warn(why); if (run === demo.run) stopDemo(); } });
 }
 function stopDemo() {
   const was = demo.on; demo.run++; demo.on = demo.paused = false; demo.landed = [];
-  document.body.classList.remove('demo', 'counting', 'ending', 'paused'); $('caption').classList.remove('on'); $('demo').textContent = 'Play demo';
+  document.body.classList.remove('demo', 'tour', 'counting', 'ending', 'paused'); $('caption').classList.remove('on'); $('demo').textContent = 'Play demo';
   if (!was) return;
-  city.drift(0); chosen = -1; if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  forgetSizes(); resultsWidth = 0; drawAll(); if (state.view === 'city') wholeCity();
+  if (markCount() && bySource()) chooseList(state.list, state.place);
+  if (lab.view) { lab.view.drift(0); lab.view.hold(false); }
+  if (state.view === 'lab') { lab.how = 'fast'; lab.trap = false; resetLab(); $('labHow').value = 'fast'; $('labTrap').setAttribute('aria-checked', false); $('labFrom').value = lab.from; $('labGoal').value = lab.goal; }
+  city?.drift(0); chosen = -1; if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  forgetSizes(); resultsWidth = 0; drawAll(); if (state.view === 'city') wholeCity(); else if (state.view === 'lab') { lab.view.resize(); wholeLab(0.8); }
 }
 $('demo').addEventListener('click', e => { e.stopPropagation(); if (demo.on) stopDemo(); else startDemo(true); });
 addEventListener('keydown', e => {
   if (!demo.on) { if (e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('select, input')) startDemo(true); return; }
-  if (e.key === ' ') { demo.paused = !demo.paused; document.body.classList.toggle('paused', demo.paused); if (state.view === 'city' && !played) playing = !demo.paused && clock > START; city.hold(demo.paused); }
+  if (e.key === ' ') { demo.paused = !demo.paused; document.body.classList.toggle('paused', demo.paused); if (state.view === 'city' && !played) playing = !demo.paused && clock > START; city?.hold(demo.paused); lab.view?.hold(demo.paused); }
   else if (e.key === 'Escape' || e.key.toLowerCase() === 'd') stopDemo();
   else if (['Shift', 'Control', 'Alt', 'Meta', 'F11'].includes(e.key)) return;
   e.preventDefault(); e.stopImmediatePropagation();

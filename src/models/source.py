@@ -17,6 +17,10 @@ computers that the stolen account has used before.
     NTLM    the old login type that accepts a stolen password hash. Other logins do
             not count, they only teach the detector which computers belong together
 
+The team can mark an alert as a false alarm: `mark_false(computer)`. From then on this
+computer needs 4 more new computers for an alert. Its alerts are never switched off,
+because an attacker could take over exactly this computer.
+
 It reads one login at a time and answers at once, so the same class works for a
 saved file and for a live feed. There is no list of 50 alerts per day: on a quiet
 day it says nothing.
@@ -62,6 +66,7 @@ class SourceDetector:
         self.usual = Counter()                  # source -> its busiest earlier day
         self.people = Counter()                 # computer -> people who used it before today
         self.seen = set()                       # (account, computer), to count each person once
+        self.marks = Counter()                  # source -> how often the team marked it as a false alarm
         self._start_day()
 
     def _start_day(self):
@@ -79,6 +84,13 @@ class SourceDetector:
             self.people[computer] += 1
         self.seen |= self.today_seen
         self._start_day()
+
+    def mark_false(self, source: str) -> None:
+        """The team checked an alert and it was normal work."""
+        self.marks[source] += 1
+
+    def limit_of(self, source: str) -> int:
+        return self.limit * (1 + self.marks[source])
 
     def login(self, time: int, account: str, source: str, computer: str, ntlm: bool = True,
               worked: bool = True) -> Alert | None:
@@ -110,7 +122,7 @@ class SourceDetector:
         self.recent[source] = recent
 
         usual = self.usual[source]
-        if day < self.first_day + self.warmup_days or len(recent) - usual < self.limit:
+        if day < self.first_day + self.warmup_days or len(recent) - usual < self.limit_of(source):
             return None
         self.alerted.add(source)                # one alert per computer and day, then the count starts again
         self.recent[source] = []
@@ -132,12 +144,20 @@ def read_logins(day: int) -> pd.DataFrame:
     return logins[logins["dst_computer"].str.startswith("C")]
 
 
-def run(days) -> list:
-    """All alerts for these days (the days before them are needed as well)."""
+def run(days, attacked=None) -> list:
+    """All alerts for these days (the days before them are needed as well).
+
+    With `attacked`, a set of (day, computer) from the attack list, a team is simulated
+    that checks every alert and marks the false ones at once."""
     detector, alerts = SourceDetector(), []
     for day in days:
         logins = read_logins(day)
-        found = [alert for login in logins.itertuples(index=False, name=None) if (alert := detector.login(*login))]
+        found = []
+        for login in logins.itertuples(index=False, name=None):
+            if alert := detector.login(*login):
+                found.append(alert)
+                if attacked is not None and (day, alert.computer) not in attacked:
+                    detector.mark_false(alert.computer)
         alerts += found
         print(f"Day {day:2d}: {len(found)} alerts  {', '.join(a.computer for a in found)}", flush=True)
     return alerts

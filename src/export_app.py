@@ -131,13 +131,18 @@ def export_sources(past: Past) -> dict:
     red = attack_logins(range(DAYS[-1] + 1))
     detector, history, content = SourceDetector(), {}, {}
     number = past.computers.get
+    watched = {name: [] for name in saved["computer"].unique()}      # every new and rare computer they reached, for the False alarm button
     for day in range(DAYS[-1] + 1):
-        known, alerts, links = detector.known.copy(), [], {}
+        alerts, links = [], {}
         for time, account, source, computer, ntlm in read_logins(day).itertuples(index=False, name=None):
+            new = ntlm and source != computer and (source, computer) not in detector.known
+            before = 0 if time // DAY != detector.day else detector.today[source]
             alert = detector.login(time, account, source, computer, ntlm)
+            if source in watched and detector.today[source] > before:
+                watched[source].append([time, account, number(computer)])
             if alert:
                 alerts.append(alert)
-            if ntlm and source != computer and (source, computer) not in known:
+            if new or ntlm and computer in links.get(source, {}):
                 links.setdefault(source, {}).setdefault(computer, [time, 0])[1] += 1
         for source, count in detector.today.items():
             history.setdefault(source, {})[day] = count
@@ -150,7 +155,8 @@ def export_sources(past: Past) -> dict:
         attacks = red[red["day"] == day]
         found = {alert.computer: alert for alert in alerts}
         listed = []
-        for source in [*found, *sorted(set(attacks["src_computer"]) - set(found))]:
+        others = [name for name in watched if name in links and name not in found]      # no alert now, but a mark can change that
+        for source in [*found, *sorted({*attacks["src_computer"], *others} - set(found))]:
             alert, mine = found.get(source), attacks[attacks["src_computer"] == source]
             rows = [[number(computer), detector.people[computer], NEW, [[round(time % DAY / 24, 2), 1, number(source)]], n]
                     for computer, (time, n) in links.get(source, {}).items()]
@@ -165,11 +171,13 @@ def export_sources(past: Past) -> dict:
                 "usual": alert.usual if alert else detector.usual[source],
                 "accounts": alert.accounts if alert else [], "reached": [number(c) for _, _, c in alert.reached] if alert else [],
                 "real": int(len(mine) > 0), "attackLogins": len(mine), "attackAccounts": int(mine["user"].nunique()),
+                "attackTimes": sorted((mine["time"] % DAY).tolist()) if source in watched else [],
                 "attackAfter": int((mine["time"] > alert.time).sum()) if alert else 0,
                 "days": [history.get(source, {}).get(d, 0) for d in range(1, day + 1)],
                 "rows": sorted(rows, key=lambda row: row[3][0][0]),
             })
         content[day] = listed
+    write_js("watched.js", "DATA.watched", {"limit": detector.limit, "memory": detector.memory, "warmup": config.WARMUP_DAYS, "visits": watched})
     return content
 
 
@@ -177,7 +185,7 @@ def export_results() -> None:
     """The final tables, exactly as evaluate.py and evaluate_slow.py saved them."""
     tables = {name: pd.read_csv(config.RESULTS / f"{name}.csv") for name in
               ("metrics_test", "metrics_test_by_day", "metrics_validation", "slow_attack", "missed_attacks",
-               "source_test", "source_test_by_day")}
+               "source_test", "source_test_by_day", "source_marks_test")}
     for path in (config.RESULTS / f"{name}.csv" for name in tables):
         print(f"  {path.name}")
     records = {name: json.loads(table.to_json(orient="records", double_precision=6)) for name, table in tables.items()}

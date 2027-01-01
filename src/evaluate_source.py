@@ -17,7 +17,7 @@ import pandas as pd
 
 from src import config
 from src.load import read_redteam
-from src.models.source import DAY, SourceDetector
+from src.models.source import DAY, SourceDetector, run
 
 ATTACK = ["user", "hour"]
 
@@ -91,11 +91,19 @@ def main() -> None:
     table["alerts"] = [int((alerts["day"] == day).sum()) for day in table.index]
     print(f"\n{table.to_string()}")
 
+    print("\nThe same days again, with a team that marks every false alert")
+    known = attack_logins(range(days[-1] + 1))
+    marked = pd.DataFrame([{"day": a.time // DAY, "time": a.time, "computer": a.computer}
+                           for a in run(range(days[-1] + 1), set(zip(known["day"], known["src_computer"])))])
+    team = measure(red, marked, days)
+    print(pd.Series(team).round(3).to_string())
+
     slow = pd.DataFrame([slow_attack(hours) for hours in (0, 1, 6, 12, 24, 33, 36, 48)])
     print(f"\nA slow attacker on one computer that is normally quiet\n{slow.to_string(index=False)}")
 
     config.ensure_dirs()
     pd.DataFrame([result]).to_csv(config.RESULTS / f"source_{name}.csv", index=False)
+    pd.DataFrame([team]).to_csv(config.RESULTS / f"source_marks_{name}.csv", index=False)
     table.to_csv(config.RESULTS / f"source_{name}_by_day.csv", index_label="day")
     slow.to_csv(config.RESULTS / "source_slow.csv", index=False)
 

@@ -68,7 +68,7 @@ function loadNeighbours() {
 // ---------- Choosing an alert ----------
 
 function listOf(kind) {
-  if (bySource()) return day().sources.filter(s => kind === 'alerts' ? s.time >= 0 : s.time < 0);
+  if (bySource()) return daySources().filter(s => kind === 'alerts' ? s.time >= 0 : s.time < 0 && s.real);
   const rank = h => h.rank[state.model];
   return day().hours.filter(h => kind === 'alerts' ? rank(h) <= state.limit : h.real && rank(h) > state.limit)
     .sort((a, b) => rank(a) - rank(b));
@@ -133,6 +133,7 @@ function drawAll(from) {
   if (state.view === 'evidence') drawCase(from === 'city' ? 480 : 60);
   if (state.view === 'try') drawTry(state.day, state.limit);
   if (state.view === 'machines') drawMachines();
+  if (state.view === 'live' && typeof live !== 'undefined') drawLive();
   if (state.view === 'results') drawResults();
   document.body.dataset.view = state.view;              // only now, so that a page is ready before it moves in
   document.querySelectorAll('.bar nav button').forEach(b => {
@@ -154,7 +155,7 @@ function sourceText() {
   return sources.length === 1 ? `all from computer ${nameOf(sources[0])}` : `from ${sources.length} computers`;
 }
 function sourceHeadline(it) {
-  const all = day().sources.filter(s => s.time >= 0).length;
+  const all = daySources().filter(s => s.time >= 0).length;
   if (!it) return `<h1>${state.list === 'missed' ? 'Nothing was missed' : 'A quiet day'}</h1><p>${state.list === 'missed' ? 'Every attack of this day got an alert.' : 'No computer did anything unusual enough for an alert.'}</p>`;
   if (!played) return `<h1>Which computer is hacked?</h1><p>This detector watches where the logins come from. ${it.time >= 0 ? `It gave ${all} ${plural(all, 'alert', 'alerts')} on this day.` : 'This one was missed.'}</p>`;
   return `<h1>${sourceTitle(it)}</h1><p>${it.time >= 0 ? `The alert came at ${dayTime(it.time)}. Disconnect ${it.user} from the network first.` : 'That was not enough for an alert.'}</p>`;
@@ -220,6 +221,7 @@ function buildTrack() {
 }
 
 function drawTabs() {
+  drawMarks();
   if (bySource()) {
     const alerts = listOf('alerts'), missed = listOf('missed'), right = alerts.filter(s => s.real), logins = [...right, ...missed].reduce((n, s) => n + s.attackLogins, 0);
     $('tabs').innerHTML = ['alerts', 'missed'].filter(kind => kind === 'alerts' || state.reveal).map(kind =>
@@ -244,7 +246,7 @@ function drawList() {
   document.querySelector('aside').classList.toggle('wide', state.list === 'missed' && !bySource());
   $('head').innerHTML = (bySource() ? ['', 'Computer', 'Alert', 'Rare', 'Usual', '', ''] : ['', 'Account', 'Hour', 'New', 'Rare', 'Score', '']).map(t => `<span>${t}</span>`).join('');
   if (bySource()) {
-    $('list').innerHTML = items.map((s, i) => `<button type="button" class="row" data-place="${i}" style="--n:${i}"><span>${i + 1}</span><b>${s.user}</b><span>${s.time >= 0 ? dayTime(s.time) : 'none'}</span><span>${s.count}</span><span>${s.usual}</span><span></span>${s.real ? '<i></i>' : '<span></span>'}</button>`).join('')
+    $('list').innerHTML = items.map((s, i) => `<button type="button" class="row" data-place="${i}" style="--n:${i}"><span>${i + 1}</span><b${s.time >= 0 && isMarked(s) ? ' class="marked-row"' : ''}>${s.user}</b><span>${s.time >= 0 ? dayTime(s.time) : 'none'}</span><span>${s.count}</span><span>${s.usual}</span><span></span>${s.real ? '<i></i>' : '<span></span>'}</button>`).join('')
       || `<p>${state.list === 'missed' ? (attacks ? 'None. The computer behind the attack got an alert.' : 'There was no attack on this day.') : 'No alert. No computer did anything unusual enough on this day.'}</p>`;
     markRow();
     return;
@@ -377,6 +379,7 @@ $('dayNext').addEventListener('click', () => chooseDay(state.day + 1));
 $('model').addEventListener('change', e => { state.model = +e.target.value; chooseList('alerts', 0); drawHeadline(); });
 $('todo').addEventListener('click', async e => {
   const button = e.target.closest('button'); if (!button) return;
+  if (button.dataset.do === 'mark') { toggleMark(item()); $('todo').querySelector('[data-do=mark]')?.focus({ preventScroll: true }); return; }
   try { await navigator.clipboard.writeText(todoText(item(), state.day)); button.textContent = 'Copied'; } catch { button.textContent = 'Could not copy'; }
   setTimeout(() => { button.textContent = 'Copy the list'; }, 1800);
 });
@@ -441,6 +444,7 @@ document.addEventListener('keydown', e => {
   } else if (e.key === ' ' && (state.view === 'city' || state.view === 'lab') && !e.target.matches('button')) { e.preventDefault(); $(state.view === 'lab' ? 'labPlay' : 'play').click(); }
   else if (e.key === 'Escape' && state.view === 'evidence') go('city');
   else if (e.key === 'Escape' && state.view === 'city') wholeCity();
+  else if (e.key === 'Escape' && state.view === 'lab' && lab.view) wholeLab(1.3);
 });
 
 let at = null;
@@ -464,7 +468,7 @@ $('canvas').addEventListener('pointerleave', hideTip);
 addEventListener('resize', oncePerFrame(() => {
   forgetSizes(); city?.resize(); buildTrack();
   if (state.view === 'evidence') drawCase(); else if (state.view === 'city') drawPanel();
-  else if (state.view === 'try') drawTry(state.day, state.limit); else if (state.view === 'machines') drawMachines(); else if (state.view === 'results') drawResults();
+  else if (state.view === 'try') drawTry(state.day, state.limit); else if (state.view === 'machines') drawMachines(); else if (state.view === 'live') drawLive(); else if (state.view === 'results') drawResults();
   const page = document.querySelector('.bar [aria-current]');
   $('mark').style.transform = `translateX(${page.offsetLeft}px) scaleX(${page.offsetWidth})`;
 }));
@@ -493,7 +497,7 @@ const writeAddress = () => { if (address) history.replaceState(null, '', address
 addEventListener('pagehide', writeAddress);
 function readAddress() {
   const q = new URLSearchParams(location.hash.slice(1)), pick = (key, allowed, fallback) => allowed.includes(q.get(key)) ? q.get(key) : fallback;
-  state.view = pick('page', ['city', 'lab', 'evidence', 'try', 'machines', 'results'], 'city');
+  state.view = pick('page', ['city', 'lab', 'evidence', 'live', 'try', 'machines', 'results'], 'city');
   if (state.view === 'lab') where = 'lab';
   state.day = +pick('day', DAYS.map(String), '12');
   state.model = MODEL_KEYS.indexOf(pick('detector', MODEL_KEYS, 'rule'));
@@ -542,7 +546,7 @@ function readAddress() {
   document.body.dataset.ready = '1';
   loadNeighbours();
   if (options.has('speed') && city) showSpeed();
-  if (options.has('demo')) startDemo(false);
+  if (options.has('demo')) { if (state.view === 'lab') labLoading?.then(() => startDemo(false)); else startDemo(false); }
 })();
 
 /* index.html?speed shows how many pictures per second this computer draws, in the corner. */

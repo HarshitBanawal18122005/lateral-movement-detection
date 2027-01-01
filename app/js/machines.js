@@ -26,7 +26,7 @@ function drawMachines(moving) {
         <p class="small">These attacks were made by researchers on a test plant (HAI 21.03, CC BY-SA 4.0). It is not the network of the city, because we know of no public dataset that has both, so steps 1 and 3 were tested separately. The attacks here are easy to see: a simple check of the normal range finds ${R.range_check_found} of ${R.attacks}, with ${R.range_check_false} false alerts.</p>
       </article>`;
     $('machineList').addEventListener('click', e => { const row = e.target.closest('[data-machine]'); if (row) { machinePlace = +row.dataset.machine; drawMachines(true); } });
-    $('pathComputer').addEventListener('click', () => { state.model = SOURCE_TAB; state.reveal = false; const at = day().sources.findIndex(s => s.time >= 0 && s.real); chooseList('alerts', Math.max(0, at)); go('city'); });
+    $('pathComputer').addEventListener('click', () => { state.model = SOURCE_TAB; state.reveal = false; const at = daySources().findIndex(s => s.time >= 0 && s.real); chooseList('alerts', Math.max(0, at)); go('city'); });
   }
   const a = M.attacks[machinePlace];
   $('machineList').querySelector('[aria-current]')?.removeAttribute('aria-current');

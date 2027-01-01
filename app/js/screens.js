@@ -152,11 +152,13 @@ function todoSteps(it, most = 1e9) {
 const todoText = (it, day) => [`${it.user} may be hacked. Day ${day}, alert at ${dayTime(it.time)}.`, 'First ask: is this planned work of the IT team?', ...todoSteps(it).map((step, i) => `${i + 1}. ${step}`)].join('\n');
 
 function drawSource(it, rows, day, wait) {
-  $('todo').innerHTML = it.time < 0 ? '' : `<div><h2>What to do now</h2><button type="button" class="second">Copy the list</button></div><p>First ask: is this planned work of the IT team? If not:</p><ol>${todoSteps(it, 9).map(step => `<li>${step}</li>`).join('')}</ol>`;
+  $('todo').innerHTML = it.time < 0 ? '' : `<div><h2>What to do now</h2><span class="buttons"><button type="button" class="second" data-do="mark">False alarm</button><button type="button" class="second" data-do="copy">Copy the list</button></span></div><p>First ask: is this planned work of the IT team? If not:</p><ol>${todoSteps(it, 9).map(step => `<li>${step}</li>`).join('')}</ol>`;
+  const marked = it.time >= 0 && isMarked(it), limit = it.limit || SOURCE_LIMIT; $('todo').classList.toggle('done', marked);
+  if (marked) $('todo').innerHTML = `<div><h2>You marked this as a false alarm</h2><button type="button" class="second" data-do="mark">Undo</button></div><p>From now on ${it.user} needs ${limit + SOURCE_LIMIT} new computers for an alert, not ${limit}. Its alerts are never switched off, because an attacker could take over this computer too.</p>`;
   $('formula').classList.remove('six');
   $('formula').innerHTML = `<div><b>${it.count}</b><span>new and rare computers in 7 days, with NTLM</span></div><div class="sign">\u2212</div>
     <div><b>${it.usual}</b><span>on its busiest day before</span></div><div class="sign">=</div>
-    <div class="score"><b>${it.count - it.usual}</b><span>an alert comes at ${SOURCE_LIMIT}</span></div>`;
+    <div class="score"><b>${it.count - it.usual}</b><span>an alert comes at ${limit}</span></div>`;
   drawLegend(rows, 'this computer had been there before');
   drawDays(it, day);
   drawLogins(it, rows, wait);
@@ -372,7 +374,7 @@ function drawResults() {
         s += text(x, y, name, soft) + rect(x, y + 9 * k, bar, 24 * k, LINE) + rect(x, y + 9 * k, Math.max(3, v / all * bar), 24 * k, c, 'class="across"') + text(x + bar + 10 * k, y + 28 * k, number(v), 'style="font-size:1.5rem;font-weight:620"');
       });
     });
-    $('r6').innerHTML = svg(w, 150 * k, s) + `<p style="color:var(--soft);font-size:1.14rem;margin-top:1rem;max-width:70rem">All of it was found on days 12, 13 and 15, from one computer. If the team disconnects it at the first alert, <b style="color:var(--ink)">${S.logins_stopped} of ${S.logins_attacked}</b> attack logins can no longer come from there. Small attacks from other computers stay hidden, an attacker who never uses NTLM would too, and ${S.alerts - S.right} of ${S.alerts} alerts were false.</p>`;
+    $('r6').innerHTML = svg(w, 150 * k, s) + `<p style="color:var(--soft);font-size:1.14rem;margin-top:1rem;max-width:70rem">All of it was found on days 12, 13 and 15, from one computer. If the team disconnects it at the first alert, <b style="color:var(--ink)">${S.logins_stopped} of ${S.logins_attacked}</b> attack logins can no longer come from there. Small attacks from other computers stay hidden, an attacker who never uses NTLM would too, and ${S.alerts - S.right} of ${S.alerts} alerts were false. If the team marks each false alarm, ${R.source_marks_test[0].alerts - R.source_marks_test[0].right} false ones are left, and it finds the same attacks. A trap computer also sees slow attackers and every login type: in a small lab, one trap is touched before the target in half of all attacks, if the attacker picks computers at random. A network as large as this one would need about a hundred.</p>`;
   }
   const blocks = page.querySelectorAll('.block');
   if (again || !window.IntersectionObserver) { blocks.forEach(b => b.classList.add('in')); return; }

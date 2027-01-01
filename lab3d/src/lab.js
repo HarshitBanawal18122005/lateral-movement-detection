@@ -10,8 +10,8 @@ import { makeSmall } from './small.js';
 import { makeSigns } from './signs.js';
 import { ground } from './ground.js';
 import { airport, metro, centre, trainCar, trackPoint, LOOP } from './west.js';
-import { road, toll, home, water, sewage, power, substation, capitol, redwhite, hotel, refinery } from './east.js';
-import { table, consoles, room } from './room.js';
+import { road, toll, home, water, sewage, power, substation, capitol, mall, hotel, refinery } from './east.js';
+import { table, consoles, room, trap } from './room.js';
 
 import { makeAttack } from './attack.js';
 
@@ -73,12 +73,14 @@ export function createLab(canvas) {
   const kit = makeKit(), small = makeSmall(kit), signs = makeSigns(kit, scene, patch), t0 = performance.now();
   ground(kit, small); airport(kit, small, signs); metro(kit, small, signs); centre(kit, small, signs);
   road(kit, small); toll(kit, small); home(kit, small, signs); water(kit, small); sewage(kit, small); power(kit, small, signs); substation(kit, small);
-  capitol(kit, small); redwhite(kit, small); hotel(kit, small, signs); refinery(kit, small); table(kit, signs);
+  capitol(kit, small); mall(kit, small, signs); hotel(kit, small, signs); refinery(kit, small); table(kit, signs);
   const topKit = makeKit(), nearKit = makeKit(), nearWall = new THREE.Group(), ceiling = new THREE.Group(); consoles(kit, signs); room(kit, signs, topKit, nearKit);
   let triangles = 0;
-  const addAll = (k, parent) => { for (const [name, p] of Object.entries(k.piles)) { const m = p.mesh(materials[name]); m.castShadow = !NO_SHADOW.has(name); m.name = name; triangles += p.i.length / 3; parent.add(m); } };
+  const addAll = (k, parent) => { for (const [name, p] of Object.entries(k.piles)) { triangles += p.i.length / 3; for (const m of p.meshes(materials[name])) { m.castShadow = !NO_SHADOW.has(name); m.name = name; parent.add(m); } } };
   addAll(kit, scene); addAll(topKit, ceiling); addAll(nearKit, nearWall); scene.add(ceiling, nearWall);     // the ceiling and the wall behind the camera are only drawn when they are not in the way
   shared.uGrid.value = bakeLight(kit.lamps, kit.solids);
+  const trapKit = makeKit(), trapDesk = new THREE.Group(); trap(trapKit); addAll(trapKit, trapDesk); trapDesk.visible = false; scene.add(trapDesk);
+  function setTrap(on) { if (trapDesk.visible === on) return; trapDesk.visible = attack.bodies.at(-1).visible = on; renderer.shadowMap.needsUpdate = true; drawSoon(); }
   const train = [1, 0, -1].map(end => { const k = makeKit(), g = new THREE.Group(); trainCar(k, end !== 0); addAll(k, g); scene.add(g); g.userData.back = end < 0; return g; });
   const L = trackPoint(0).length;
   function moveTrain(t) { train.forEach((g, i) => { const p = trackPoint(t - i * 4.75 / L, 0.85), q = trackPoint(t - i * 4.75 / L + 0.004, 0.85); g.position.set(p.x, LOOP.y + 0.05, p.z); g.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x) + (g.userData.back ? Math.PI : 0); }); }
@@ -101,18 +103,25 @@ export function createLab(canvas) {
     box({ day: '#ffffff', evening: '#ff8a3c', night: '#7fa4ff' }[name], { day: 2.4, evening: 5, night: 1.2 }[name], -29.4, 7, 6, 0.4, 13, 20); box('#4a90ff', 1.6, 29.4, 7, 0, 0.4, 12, 18); return pmrem.fromScene(s, 0.02).texture;
   }
   const attack = makeAttack(scene);
-  let composer, bloom, mode = 'night', ratio = Math.min(devicePixelRatio, 1.5), width = 1, height = 1;
+  // Steps of sharpness: [dots per screen dot, samples for smooth edges, glow]. A slow graphics card goes down step by step.
+  const STEPS = [[1.5, 4, true], [1.25, 4, true], [1, 4, true], [0.85, 2, true], [0.7, 2, true], [0.55, 0, false]].filter((q, i) => i > 1 || q[0] <= Math.max(1, devicePixelRatio) + 0.01);
+  let composer, bloom, mode = 'night', step = 0, width = 1, height = 1; const ratioNow = () => Math.min(STEPS[step][0], devicePixelRatio);
   function setMode(name) {
     const m = MODES[name]; mode = name; const [c, i, p] = m.sun; sun.color.set(c); sun.intensity = i; sun.position.set(56 + p[0], p[1], 18 + p[2]); fill.color.set(m.fill[0]); fill.intensity = m.fill[1]; fill.position.set(56 + m.fill[2][0], m.fill[2][1], 18 + m.fill[2][2]);
     sky.color.set(m.sky[0]); sky.groundColor.set(m.sky[1]); sky.intensity = m.sky[2]; scene.environment = m.map ||= surroundings(m, name); scene.environmentIntensity = m.env; materials.metal.envMap = m.map; materials.metal.envMapIntensity = m.metal; shared.uLamp.value = m.lamp; shared.uGlow.value = m.glow; shared.uCeiling.value = m.ceiling;
     renderer.toneMappingExposure = m.expose; if (bloom) [bloom.strength, bloom.radius, bloom.threshold] = m.bloom; for (const q of signs.screens) q.emissiveIntensity = q.userData.light * m.screen; renderer.shadowMap.needsUpdate = true; drawSoon();
   }
   function setup() {
+    const [, samples, glow] = STEPS[step], ratio = ratioNow();
     width = canvas.clientWidth || innerWidth; height = canvas.clientHeight || innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
-    composer?.dispose(); composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width * ratio, height * ratio, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.4, 0.6, 1); composer.addPass(bloom); composer.addPass(new OutputPass()); setMode(mode);
+    if (!composer) {
+      composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width * ratio, height * ratio, { type: THREE.HalfFloatType, samples })); composer.addPass(new RenderPass(scene, camera));
+      bloom = new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.4, 0.6, 1); composer.addPass(bloom); composer.addPass(new OutputPass()); setMode(mode);
+    }
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
+    composer.setPixelRatio(ratio); composer.setSize(width, height); bloom.enabled = glow; drawSoon();
   }
-  const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.rotateSpeed = 0.55; controls.maxPolarAngle = 1.5; controls.minDistance = 8; controls.maxDistance = 220; controls.enablePan = false;
+  const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.rotateSpeed = 0.55; controls.maxPolarAngle = 1.5; controls.minDistance = 7; controls.maxDistance = 220; controls.zoomToCursor = true; controls.screenSpacePanning = false;
 
   // ---------- Moving the camera ----------
   let trip = null;
@@ -125,7 +134,7 @@ export function createLab(canvas) {
   /* A view from this direction in which all points lie inside the box [left, top, right, bottom], in dots of the screen. */
   function fit(points, [left, top, right, bottom], direction, fov) {
     const eye = new THREE.PerspectiveCamera(fov, width / height, 0.3, 900), dir = new THREE.Vector3(...direction).normalize(), at = new THREE.Vector3(56, 0, 18), p = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(); let far = 90;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 60; i++) {
       eye.position.copy(at).addScaledVector(dir, far); eye.lookAt(at); eye.updateMatrixWorld(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (const q of points) { p.set(...q).project(eye); const x = (p.x + 1) / 2 * width, y = (1 - p.y) / 2 * height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const dot = 2 * Math.tan(fov * Math.PI / 360) * far / height; side.setFromMatrixColumn(eye.matrixWorld, 0); up.setFromMatrixColumn(eye.matrixWorld, 1);
@@ -134,21 +143,37 @@ export function createLab(canvas) {
     return { from: at.clone().addScaledVector(dir, far).toArray(), at: at.toArray(), fov };
   }
   controls.addEventListener('start', () => { trip = null; });
+  const LOW = new THREE.Vector3(-26, -24, -26), HIGH = new THREE.Vector3(138, 18, 66);
+  function stayAtTheTable() { const p = controls.target, x = p.x, y = p.y, z = p.z; p.clamp(LOW, HIGH); camera.position.x += p.x - x; camera.position.y += p.y - y; camera.position.z += p.z - z; if (camera.position.y < -6) camera.position.y = -6; }
 
   // ---------- Drawing, only while the page is open ----------
-  let visible = false, asked = false, last = 0, ride = 0.965, slow = 0, count = 0; const each = [];
+  let held = false, turning = 0;                       // for the demo: everything stands still, or the camera turns slowly
+  let visible = false, asked = false, last = 0, ride = 0.965, touched = 0, wasBusy = false; const gaps = [];
+  const wake = () => { touched = performance.now(); };                                                 // somebody moves the picture, or the attack is playing
+  controls.addEventListener('change', wake); const each = [];
   function drawSoon() { if (visible && !asked) { asked = true; requestAnimationFrame(frame); } }
   const hideWalls = () => { ceiling.visible = camera.position.y < 24; nearWall.visible = camera.position.z < 62 && camera.position.y < 24; };
   function frame(now) {
     asked = false; if (!visible) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016), gone = now - last; last = now;
-    if (gone < 400) { slow += gone; if (++count === 50) { const mean = slow / count; slow = count = 0; if (mean > 24 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); setup(); } } }     // too slow for this graphics card: draw fewer dots
-    if (trip) { trip.t = Math.min(1, trip.t + dt / trip.seconds); const e = ease(trip.t); camera.position.lerpVectors(trip.from, trip.to, e); controls.target.lerpVectors(trip.at, trip.toAt, e); camera.fov = trip.fov + (trip.toFov - trip.fov) * e; camera.updateProjectionMatrix(); if (trip.t === 1) trip = null; }
-    controls.update(); hideWalls(); ride += dt * 0.02; moveTrain(ride); shared.uTime.value += dt; attack.move(dt, now / 1000); for (const f of each) f(dt); composer.render(); drawSoon();
+    // while something happens: at most 72 pictures a second. At rest, when only the train moves: 30. It keeps the laptop cool.
+    const gone = now - last, busy = trip || now - touched < Math.max(700, gone + 300); if (gone < (busy ? 13.5 : 30)) { drawSoon(); return; }
+    const dt = Math.min(0.05, gone / 1000 || 0.016); last = now;
+    if (gone > 3000 || busy !== wasBusy) gaps.length = 0;
+    else if (gaps.push(gone) === 24 || (gaps.length > 4 && gaps.reduce((a, b) => a + b) > 1200)) {      // too slow for this graphics card: draw fewer dots
+      const middle = gaps.sort((a, b) => a - b)[gaps.length >> 1]; gaps.length = 0; if (middle > (busy ? 21 : 50) && step < STEPS.length - 1) { step = Math.min(STEPS.length - 1, step + (middle > 90 ? 9 : middle > 40 ? 2 : 1)); setup(); }
+    }
+    wasBusy = busy; if (trip && !held) { trip.t = Math.min(1, trip.t + dt / trip.seconds); const e = ease(trip.t); camera.position.lerpVectors(trip.from, trip.to, e); controls.target.lerpVectors(trip.at, trip.toAt, e); camera.fov = trip.fov + (trip.toFov - trip.fov) * e; camera.updateProjectionMatrix(); if (trip.t === 1) trip = null; }
+    controls.autoRotate = Boolean(turning) && !trip && !held; controls.autoRotateSpeed = turning; if (!held) { controls.update(dt); if (!trip) stayAtTheTable(); } hideWalls(); ride += dt * 0.02; moveTrain(ride); shared.uTime.value += dt; attack.move(dt, now / 1000); for (const f of each) f(dt); composer.render(); drawSoon();
   }
   const spot = new THREE.Vector3(), ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
   function project(x, y, z) { spot.set(x, y, z).project(camera); return spot.z > 1 ? [-999, -999] : [(spot.x + 1) / 2 * width, (1 - spot.y) / 2 * height]; }
-  function computerAt(px, py) { mouse.set(px / width * 2 - 1, 1 - py / height * 2); ray.setFromCamera(mouse, camera); const hit = ray.intersectObjects(attack.bodies, false)[0]; return hit ? attack.bodies.indexOf(hit.object) : -1; }
+  function computerAt(px, py) { mouse.set(px / width * 2 - 1, 1 - py / height * 2); ray.setFromCamera(mouse, camera); const hit = ray.intersectObjects(attack.bodies.slice(0, -1), false)[0]; return hit ? attack.bodies.indexOf(hit.object) : -1; }
+  /* What is under the mouse: a console, or one of these boxes [x0, z0, x1, z1, height]? Returns [console, box], -1 for none. Only the nearest thing counts. */
+  const box = new THREE.Box3(), at = new THREE.Vector3();
+  function pick(px, py, boxes) {
+    const c = computerAt(px, py), hit = c < 0 ? Infinity : ray.intersectObject(attack.bodies[c], false)[0].distance; let best = -1, near = hit;
+    boxes.forEach(([x0, z0, x1, z1, h], i) => { box.min.set(x0, 0, z0); box.max.set(x1, h, z1); const d = ray.ray.intersectBox(box, at) ? at.distanceTo(camera.position) : Infinity; if (d < near) { near = d; best = i; } }); return best < 0 ? [c, -1] : [-1, best];
+  }
   look({ from: [96, 40, 66], at: [56, 0, 18], fov: 42 }); setup();
-  return { computers: attack.computers, setMode, getMode: () => mode, fly, look, project, computerAt, onFrame: f => each.push(f), resize: setup, setRoutes: attack.setRoutes, setProgress: attack.setProgress, setComputer: attack.setComputer, setMachine: attack.setMachine, setVisible(on) { visible = on; last = performance.now(); drawSoon(); }, info: () => ({ triangles, ratio, ms: Math.round(performance.now() - t0) }), fit, draw: (dt = 0.016) => { controls.update(); hideWalls(); attack.move(dt, performance.now() / 1000); for (const f of each) f(0); composer.render(); } };
+  return { computers: attack.computers, setMode, getMode: () => mode, fly, look, project, computerAt, onFrame: f => each.push(f), resize: setup, setRoutes: attack.setRoutes, setProgress: attack.setProgress, setComputer: attack.setComputer, setMachine: attack.setMachine, setSpot: attack.setSpot, pick, distance: () => camera.position.distanceTo(controls.target), hold(on) { held = on; controls.enabled = !on; }, drift(speed) { turning = speed; }, setTrap, setVisible(on) { visible = on; last = performance.now(); drawSoon(); }, wake, info: () => ({ triangles, step, ratio: ratioNow(), ms: Math.round(performance.now() - t0) }), fit, draw: (dt = 0.016) => { controls.update(); hideWalls(); attack.move(dt, performance.now() / 1000); for (const f of each) f(0); composer.render(); } };
 }

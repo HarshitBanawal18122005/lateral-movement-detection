@@ -1,0 +1,2 @@
+days,alerts,alerts_per_day,right,precision,hours_attacked,hours_found,recall,users_attacked,users_found,logins_attacked,logins_found,logins_after_alert
+18,6,0.3333333333333333,3,0.5,175,116,0.6628571428571428,85,56,387,302,222

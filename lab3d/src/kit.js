@@ -34,11 +34,18 @@ class Pile {
     }
     if (shape.index) for (let j = 0; j < shape.index.count; j++) this.i.push(base + shape.index.getX(j)); else for (let j = 0; j < P.count; j++) this.i.push(base + j);
   }
-  mesh(material) {
+  /* One mesh for every 16 units of the table, so that close by only a part has to be drawn. They share their points. */
+  meshes(material) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(this.g, 3)); g.setIndex(this.i);
-    const mesh = new THREE.Mesh(g, material); mesh.castShadow = mesh.receiveShadow = true; return mesh;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(this.g, 3)); 
+    const parts = new Map(), { p, i } = this, box = new THREE.Box3(), v = new THREE.Vector3();
+    for (let t = 0; t < i.length; t += 3) { const k = Math.floor((p[i[t] * 3] + p[i[t + 1] * 3] + p[i[t + 2] * 3]) / 48); let part = parts.get(k); if (!part) parts.set(k, part = []); part.push(i[t], i[t + 1], i[t + 2]); }
+    return [...parts.values()].map(index => {
+      const q = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(g.attributes)) q.setAttribute(name, a); q.setIndex(index);
+      box.makeEmpty(); for (const j of index) box.expandByPoint(v.fromArray(p, j * 3)); q.boundingBox = box.clone(); q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const mesh = new THREE.Mesh(q, material); mesh.castShadow = mesh.receiveShadow = true; return mesh;
+    });
   }
 }
 const normalMatrix = new THREE.Matrix3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), A = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
