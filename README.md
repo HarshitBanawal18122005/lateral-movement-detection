@@ -14,6 +14,7 @@ After stealing one account, an attacker logs in to other computers to reach a ta
 
 Open `app/index.html` with a double-click. It needs no installation, no terminal and no internet.
 
+- **City or My lab:** the switch at the top right. My lab is a 3D model of our cyber lab, built from our videos of it. Choose where the attacker starts and which machine it wants to break, then press play. At the alert you decide: disconnect the computer, or do nothing and watch the machine fail. This attack is an example. The lab has not given us its login records, so the logins are made up and the limit (4 new computers instead of 10) is our choice for a network of 13 computers. The names of some computers are our own as well.
 - **Play demo:** the app presents itself in about three minutes: a flight through the city, one attack, the evidence, the slider test, the results, the second detector and the machines. The key D starts it too, Space pauses it, Escape stops it. `app/index.html?demo` starts it at once.
 - **Alerts:** the network as a city. Every building is a computer, and the more people use it, the taller it is. The design of a building, its windows, the trees and the cars have no meaning. Drag to turn the city, scroll to zoom, and click a building to fly to it. Press play to watch one hour, then open the evidence to see every login and how the score was calculated. "Show the real attacks" reveals which alerts were right, and what was missed.
 - **Hacked computer:** choose it in the detector list. One alert is one computer on one day. It shows everywhere its logins went, the time of the alert, and a list of what to do now.
@@ -127,6 +128,7 @@ Put the two login files in `data/raw/`. Data files are never committed to Git. D
 ├── tests/               checks for the second detector
 ├── get_machine_data.py  downloads the machine data
 ├── app/                 the app: open index.html
+├── lab3d/               source of the 3D lab (npm install, npm run build)
 ├── results/             scores, tables, figures
 ├── docs/plan.md         tasks for both members
 ├── docs/schema.md       shared data format

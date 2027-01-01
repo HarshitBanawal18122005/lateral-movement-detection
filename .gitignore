@@ -25,3 +25,4 @@ Thumbs.db
 
 # Files from other projects
 Claude outputs/
+node_modules/

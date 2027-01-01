@@ -136,11 +136,13 @@ function drawAll(from) {
   if (state.view === 'results') drawResults();
   document.body.dataset.view = state.view;              // only now, so that a page is ready before it moves in
   document.querySelectorAll('.bar nav button').forEach(b => {
-    const on = b.dataset.page === state.view || (b.dataset.page === 'city' && state.view === 'evidence');
+    const on = b.dataset.page === state.view || (b.dataset.page === 'city' && (state.view === 'evidence' || state.view === 'lab'));
     if (on) { b.setAttribute('aria-current', 'page'); $('mark').style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth})`; }
     else b.removeAttribute('aria-current');
   });
+  document.querySelectorAll('[data-where]').forEach(b => b.setAttribute('aria-pressed', b.dataset.where === state.view));
   city?.setVisible(state.view === 'city');
+  if (state.view === 'lab') openLab(); else closeLab();
   scrollResults(state.view === 'results');
   saveAddress();
 }
@@ -364,7 +366,9 @@ const measurePanel = () => { const b = $('panel').getBoundingClientRect(); panel
 
 function go(view) { const from = state.view; state.view = view; hideTip(); if (view !== 'city') playing = false; drawAll(from); }
 
-document.querySelectorAll('.bar nav button').forEach(b => b.addEventListener('click', () => go(b.dataset.page)));
+let where = 'city';                                       // City or My lab, Alerts opens the one that was used last
+document.querySelectorAll('.bar nav button').forEach(b => b.addEventListener('click', () => go(b.dataset.page === 'city' ? where : b.dataset.page)));
+document.querySelectorAll('[data-where]').forEach(b => b.addEventListener('click', () => { where = b.dataset.where; if (state.view !== where) go(where); }));
 $('day').innerHTML = `<optgroup label="Choosing settings">${DAYS.filter(d => d < 12).map(d => `<option value="${d}">Day ${d}</option>`).join('')}</optgroup>
   <optgroup label="Final test">${DAYS.filter(d => d >= 12).map(d => `<option value="${d}">Day ${d}</option>`).join('')}</optgroup>`;
 $('day').addEventListener('change', e => chooseDay(+e.target.value));
@@ -434,7 +438,7 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('select, input') || e.ctrlKey || e.metaKey || e.altKey) return;
   if ((state.view === 'city' || state.view === 'evidence') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
     e.preventDefault(); focusRow = state.view === 'evidence'; step(e.key === 'ArrowDown' ? 1 : -1);
-  } else if (e.key === ' ' && state.view === 'city' && !e.target.matches('button')) { e.preventDefault(); $('play').click(); }
+  } else if (e.key === ' ' && (state.view === 'city' || state.view === 'lab') && !e.target.matches('button')) { e.preventDefault(); $(state.view === 'lab' ? 'labPlay' : 'play').click(); }
   else if (e.key === 'Escape' && state.view === 'evidence') go('city');
   else if (e.key === 'Escape' && state.view === 'city') wholeCity();
 });
@@ -460,7 +464,7 @@ $('canvas').addEventListener('pointerleave', hideTip);
 addEventListener('resize', oncePerFrame(() => {
   forgetSizes(); city?.resize(); buildTrack();
   if (state.view === 'evidence') drawCase(); else if (state.view === 'city') drawPanel();
-  else if (state.view === 'try') drawTry(state.day, state.limit); else if (state.view === 'machines') drawMachines(); else drawResults();
+  else if (state.view === 'try') drawTry(state.day, state.limit); else if (state.view === 'machines') drawMachines(); else if (state.view === 'results') drawResults();
   const page = document.querySelector('.bar [aria-current]');
   $('mark').style.transform = `translateX(${page.offsetLeft}px) scaleX(${page.offsetWidth})`;
 }));
@@ -489,7 +493,8 @@ const writeAddress = () => { if (address) history.replaceState(null, '', address
 addEventListener('pagehide', writeAddress);
 function readAddress() {
   const q = new URLSearchParams(location.hash.slice(1)), pick = (key, allowed, fallback) => allowed.includes(q.get(key)) ? q.get(key) : fallback;
-  state.view = pick('page', ['city', 'evidence', 'try', 'machines', 'results'], 'city');
+  state.view = pick('page', ['city', 'lab', 'evidence', 'try', 'machines', 'results'], 'city');
+  if (state.view === 'lab') where = 'lab';
   state.day = +pick('day', DAYS.map(String), '12');
   state.model = MODEL_KEYS.indexOf(pick('detector', MODEL_KEYS, 'rule'));
   state.limit = +pick('alerts', ['10', '25', '50', '100'], '50');

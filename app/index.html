@@ -33,6 +33,9 @@
 </header>
 
 <main>
+  <div class="switcher" id="where" role="group" aria-label="Which network">
+    <button type="button" data-where="city">City</button><button type="button" data-where="lab">My lab</button>
+  </div>
   <section id="city" aria-label="The network as a city">
     <canvas id="canvas" aria-label="3D city. Every building is a computer. Drag to turn it, scroll to zoom, click a building to fly to it."></canvas>
     <div id="pins" aria-hidden="true"></div>
@@ -54,6 +57,26 @@
     </div>
     <button type="button" class="second back" id="whole">Whole city</button>
     <p class="note" id="noCity" hidden>This browser cannot draw the 3D city. Everything else still works: open the evidence, Try an attack or Results.</p>
+  </section>
+
+  <section id="lab" aria-label="My lab">
+    <canvas id="labCanvas" aria-label="3D model of the cyber lab. Every console around the table is a computer. Drag to turn it, scroll to zoom, click a console to start the attack there."></canvas>
+    <div id="labPins" aria-hidden="true"></div>
+    <div class="headline"><h1 id="labTitle">My lab</h1><p id="labWords" aria-live="polite"></p></div>
+    <div class="switcher light" role="group" aria-label="Light">
+      <button type="button" data-light="day" aria-pressed="false">Day</button><button type="button" data-light="evening" aria-pressed="false">Evening</button><button type="button" data-light="night" aria-pressed="true">Night</button>
+    </div>
+    <div class="panel" id="labPanel">
+      <div class="pager"><span id="labPlace"></span></div>
+      <h2><span id="labWho"></span><span id="labClock"></span></h2>
+      <div id="labSetup"><label>Attacker starts at<select id="labFrom"></select></label><label>Wants to break<select id="labGoal"></select></label></div>
+      <dl id="labCounts" hidden><dt id="labNew"></dt><dd id="labNewText"></dd><dt id="labLimit"></dt><dd id="labLimitText"></dd></dl>
+      <div class="player"><button type="button" id="labPlay" class="round" aria-label="Play the attack"></button><svg id="labTrack" aria-hidden="true"></svg></div>
+      <button type="button" class="main" id="labCut" hidden>Disconnect this computer</button>
+      <button type="button" class="second" id="labWait" hidden>Do nothing</button>
+      <button type="button" class="main" id="labAgain" hidden>Start again</button>
+    </div>
+    <p class="note" id="labNote">This is an example, not real lab data. To watch the lab live, the detector needs its login records and machine readings.</p>
   </section>
 
   <section id="evidence" aria-label="Evidence">
@@ -117,6 +140,7 @@
 <script src="js/screens.js"></script>
 <script src="js/machines.js"></script>
 <script src="js/app.js"></script>
+<script src="js/lab.js"></script>
 <script src="js/demo.js"></script>
 </body>
 </html>

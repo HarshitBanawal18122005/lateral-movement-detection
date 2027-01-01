@@ -41,9 +41,9 @@ svg .bold { font-weight: 680; }
 .stepper button:disabled { opacity: 0.3; cursor: default; background: none; }
 .stepper select { text-align: center; text-align-last: center; padding: 0 0.2rem; }
 .bar { transition: background 0.35s, border-color 0.35s; }
-body[data-view="city"] .bar { background: transparent; border-color: transparent; }
+body:is([data-view="city"], [data-view="lab"]) .bar { background: transparent; border-color: transparent; }
 body.close[data-view="city"] .bar { background: color-mix(in srgb, var(--page) 88%, transparent); }
-body:is([data-view="results"], [data-view="machines"]) .controls { visibility: hidden; }
+body:is([data-view="results"], [data-view="machines"], [data-view="lab"]) .controls { visibility: hidden; }
 body[data-view="try"] #modelBox { display: none; }
 
 /* ---------- Pages ---------- */
@@ -103,6 +103,31 @@ body:not([data-ready]) :is(#canvas, .headline, .panel) { opacity: 0; }
 .hand { will-change: transform; }
 .main { width: 100%; height: 2.9rem; margin-top: 1rem; background: var(--strong-on); color: var(--on-strong); font-weight: 620; font-size: 1.12rem; }
 .note { position: absolute; left: 45%; top: 45%; width: 28rem; font-size: 1.3rem; }
+
+/* ---------- City or My lab ---------- */
+.switcher { position: absolute; z-index: 3; display: flex; height: 2.4rem; border: 1px solid var(--ink); background: var(--page-on); }
+.switcher button { padding: 0 1.1rem; color: var(--soft); font-weight: 600; transition: background 0.2s, color 0.2s; }
+.switcher button:hover { color: var(--ink); }
+.switcher button[aria-pressed="true"] { background: var(--strong-on); color: var(--on-strong); }
+#where { position: fixed; right: 2rem; top: 4.4rem; visibility: hidden; }
+#where button { min-width: 6.4rem; }
+body:is([data-view="city"], [data-view="lab"]) #where { visibility: visible; }
+main > #lab { inset: 0; background: #070b16; overflow: hidden; }
+body[data-view="lab"] #lab { visibility: visible; opacity: 1; transition: opacity 0.35s; }
+#labCanvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; opacity: 0; transition: opacity 0.9s ease-out; }
+#lab[data-ready] #labCanvas { opacity: 1; }
+#labCanvas:active { cursor: grabbing; } #labCanvas.hit { cursor: pointer; }
+#labPins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+#lab::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#070b16, transparent) 0 0 / 100% 7rem no-repeat, radial-gradient(ellipse 52rem 30rem at 0 0, rgb(7 11 22 / 0.95) 30%, transparent 72%); }
+#lab .light { right: 2rem; bottom: 1.7rem; } #lab .light button { padding: 0 0.9rem; font-size: 0.95rem; }
+#lab .second { width: 100%; margin-top: 0.6rem; height: 2.6rem; }
+#labNote { left: 28rem; right: 20rem; width: fit-content; max-width: 46rem; top: auto; bottom: 1.7rem; padding: 0.55rem 0.9rem; z-index: 2; font-size: 0.93rem; color: var(--soft); background: var(--page-on); }
+#labSetup { padding: 0.5rem 0 0.2rem; } #labSetup label { display: flex; justify-content: space-between; align-items: center; height: 2.5rem; color: var(--soft); font-size: 1.07rem; }
+#labSetup select { appearance: none; border: 1px solid var(--pale); height: 2.1rem; width: 13.4rem; padding: 0 1.8rem 0 0.7rem; color: var(--ink); font-weight: 620; cursor: pointer; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='m1 1 4 4 4-4' fill='none' stroke='%238b98a5' stroke-width='1.8'/></svg>") no-repeat right 0.7rem center var(--page-on); }
+#labSetup option { background: var(--page); }
+.round { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--strong-on); color: var(--on-strong); display: grid; place-items: center; transition: background 0.2s, transform 0.18s; }
+.round:hover:enabled { background: rgb(255 255 255 / 0.996); } .round:active { transform: scale(0.98); } .round:disabled { opacity: 0.3; cursor: default; } .round svg path { fill: var(--on-strong); stroke: none; }
+#labTrack { flex: 1; min-width: 0; height: 2.7rem; overflow: visible; }
 
 /* ---------- Evidence ---------- */
 #evidence aside { position: absolute; inset: 0 auto 0 0; width: 28rem; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
@@ -255,6 +280,8 @@ svg .tag { fill: var(--on-strong); font-weight: 600; }
   .headline h1 { font-size: 2.1rem; }
   .headline p { font-size: 1.07rem; margin-top: 0.5rem; }
   .panel { width: 100%; padding: 0.7rem 1rem 1rem; }
+  #where { right: 1rem; top: 7.2rem; } #where button { min-width: 0; padding: 0 0.7rem; } #lab .light { right: 1rem; top: 10.4rem; bottom: auto; }
+  #lab .headline { width: 56vw; } main > #lab { inset: 0; } #labNote { position: static; max-width: none; padding: 0; } #labPanel { bottom: 0; }
   main > #evidence { overflow: auto; }
   #evidence aside, #case, #machines aside, #machines article { position: static; width: auto; }
   .path { grid-template-columns: 1fr; }

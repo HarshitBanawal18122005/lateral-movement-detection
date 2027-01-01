@@ -1,0 +1,9 @@
+{
+  "name": "lab3d",
+  "private": true,
+  "type": "module",
+  "description": "Source of the 3D lab in the app. npm install, then npm run build writes app/lib/lab3d.js",
+  "scripts": { "build": "esbuild src/index.js --bundle --minify --format=iife --global-name=LAB3D --target=es2022 --outfile=../app/lib/lab3d.js" },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
