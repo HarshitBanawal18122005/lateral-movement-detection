@@ -134,7 +134,7 @@ export function centre(kit, small, signs) {
     kit.at(1.4, 4.9, 0, 0.5, () => { kit.box(0, 0, 0, 0.7, 0.18, 0.5, '#1c2224', { solid: false }); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { kit.bar([0, 0.1, 0], [x * 0.95, 0.16, z * 0.8], 0.045, '#23292b'); kit.tube(x * 0.95, 0.1, z * 0.8, 0.09, 0.16, '#1c2224', { n: 8, solid: false }); kit.box(x * 0.95, 0.28, z * 0.8, 1.05, 0.02, 0.09, '#9aa3a5', { ry: rand() * 3, solid: false }); kit.bar([x * 0.3, 0, z * 0.22], [x * 0.42, -0.35, z * 0.34], 0.03, '#23292b'); } kit.ball(0.4, 0.05, 0, 0.09, '#ff5040', { glow: ['#ff3020', 4] }); });
    
   });
-  // law enforcement: dark red blocks with white roofs
+  // dark red blocks with white roofs
   kit.at(47.2, 0, 23.6, 0, () => {
     for (const [x, z, w, h, d] of [[0, -3.2, 4.4, 4.4, 3.4], [-0.6, 0.6, 3.2, 3, 3.2], [1.4, 1.4, 2.4, 5, 2.4], [-0.2, 4, 4.6, 3.3, 2.4]]) { kit.box(x, 0, z, w, h, d, '#6f1c24'); kit.box(x, h, z, w + 0.2, 0.28, d + 0.2, '#f1efea'); kit.windows(x, 0.5, z + d / 2 + 0.02, w * 0.85, h - 1, 's', Math.round(w * 1.4), h > 4 ? 3 : 2, { light: '#fff0d4', power: 1.4, lit: 0.8 }); kit.windows(x - w / 2 - 0.02, 0.5, z, d * 0.85, h - 1, 'w', Math.round(d * 1.3), h > 4 ? 3 : 2, { light: '#fff0d4', power: 1.3, lit: 0.7 }); }
     kit.box(1.4, 5.2, 1.4, 1, 1.2, 1, '#8a2730'); kit.tube(1.4, 6.4, 1.4, 0.04, 1.8, '#c8ccd2', { n: 6, solid: false });

@@ -11,7 +11,7 @@ export function table(kit, signs) {
   const edge = (x, z, w, d) => { kit.box(x, -0.1, z, w, 0.34, d, '#ffffff', { solid: false, glow: ['#fbfaf3', 1.25] }); const n = Math.round(Math.max(w, d) / 3); for (let i = 0; i < n; i++) kit.lamp(x + (w > d ? -w / 2 + w * (i + 0.5) / n : 0), 0.6, z + (w > d ? 0 : -d / 2 + d * (i + 0.5) / n), '#fbf6e6', 0.55, 3.2); };
   edge(56, -0.2, 113.4, 0.85); edge(56, 36.2, 113.4, 0.85); edge(-0.2, 18, 0.85, 36); edge(112.2, 18, 0.85, 36);
   // the names that can be read in the videos
-  for (const [t, x, s] of [['TOLL PLAZA', 60.5, 1], ['SMART HOME', 76, 1], ['SEWAGE TREATMENT PLANT', 92.5, 1], ['AIRPORT', 5, -1], ['DATA CENTER', 25, -1], ['HOSPITAL', 41, -1], ['SHOPPING MALL', 73, -1], ['HOTEL', 86.5, -1]]) signs.plate(t, x, 0.255, s > 0 ? 36.2 : -0.2, t.length * 0.47, 0.72, { flat: true, ry: s > 0 ? 0 : PI, ink: '#1d2024', back: null });
+  for (const [t, x, s] of [['TOLL PLAZA', 60.5, 1], ['SMART HOME', 76, 1], ['SEWAGE TREATMENT PLANT', 92.5, 1], ['AIRPORT', 5, -1], ['DATA CENTER', 25, -1], ['HOSPITAL', 41, -1], ['LAW ENFORCEMENT', 60, -1], ['SHOPPING MALL', 73, -1], ['HOTEL', 86.5, -1]]) signs.plate(t, x, 0.255, s > 0 ? 36.2 : -0.2, t.length * 0.47, 0.72, { flat: true, ry: s > 0 ? 0 : PI, ink: '#1d2024', back: null });
 }
 
 /* The body of one console: x along the table, z outwards. Also used to light it up. */

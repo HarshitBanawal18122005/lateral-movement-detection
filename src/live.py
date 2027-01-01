@@ -283,7 +283,7 @@ class FileEvents:
 
 # ---------- The example: a made-up week in our lab, then one hour with an attack ----------
 LAB = ["Airport", "Metro", "Offices", "Toll plaza", "Smart home", "Sewage plant", "Baggage sorting",
-       "Data center", "Hospital", "Government building", "Shopping mall", "Hotel", "Refinery"]
+       "Data center", "Hospital", "Law enforcement", "Shopping mall", "Hotel", "Refinery"]
 EXAMPLE_START = 7 * DAY + 14 * 3600
 
 
@@ -300,7 +300,7 @@ def example_events() -> list:
                    for c in usual for i, to in enumerate(usual[c])]
     events += [Event(EXAMPLE_START + (1 + minute) * 60, f"student{minute * 5 % count + 1}", LAB[minute * 5 % count], LAB[usual[minute * 5 % count][0]], ntlm=False)
                for minute in range(0, 58, 2)]
-    way = ["Toll plaza", "Offices", "Government building", "Hotel", "Spare computer", "Metro", "Sewage plant"]
+    way = ["Toll plaza", "Offices", "Law enforcement", "Hotel", "Spare computer", "Metro", "Sewage plant"]
     events += [Event(EXAMPLE_START + (6 + 5 * i) * 60 + 20, "student5", "Smart home", to) for i, to in enumerate(way)]
     events.append(Event(EXAMPLE_START + 39 * 60, "", "", "Sewage plant", kind="machine"))
     return sorted(events, key=lambda e: e.time)

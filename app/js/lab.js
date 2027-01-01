@@ -16,7 +16,7 @@ const LAB = [
   { name: 'Baggage sorting', what: 'belt', area: [0.6, 0.7, 10.6, 22.6] },
   { name: 'Data center', what: 'cooling', area: [28.6, 13.8, 38.6, 22.6] },
   { name: 'Hospital', what: 'power', area: [32.8, 6.8, 41.6, 13] },
-  { name: 'Government building', what: 'power', area: [53.4, 1, 66.4, 13.6] },
+  { name: 'Law enforcement', what: 'cameras', area: [53.4, 1, 66.4, 13.6] },
   { name: 'Shopping mall', what: 'air conditioning', area: [66.8, 1, 79.8, 13.2] },
   { name: 'Hotel', what: 'fire alarm', area: [81.2, 0.6, 91.8, 13.6] },
   { name: 'Refinery', what: 'valve', area: [93.8, 0.8, 111.4, 13.8] },
@@ -32,7 +32,7 @@ const PLACES = [
   { name: 'Drone building', computer: -1, boxes: [[29, 24.4, 37.7, 29.7, 5.3]], text: 'A drone stands on its roof. In this example, no computer controls it.' },
   { name: 'Toll plaza', computer: 3, boxes: [[53.6, 21.8, 67.2, 35.2, 4.6]], text: 'Cars pay here. An attacker could open all barriers, or close them.' },
   { name: 'Smart home', computer: 4, boxes: [[67.6, 22.6, 84.2, 33.4, 2.6]], steep: true, text: 'Door lock, lights and cameras hang on one network. An attacker could open the front door.' },
-  { name: 'Government building', computer: 9, boxes: [[53.6, 1, 66.4, 12.6, 8.4]], text: 'The building with the golden dome. An attacker could cut its power.' },
+  { name: 'Law enforcement', computer: 9, boxes: [[53.6, 1, 66.4, 12.6, 8.4]], text: 'The police building with the golden dome: evidence files, cameras and radios. An attacker could replace the camera pictures.' },
   { name: 'Shopping mall', computer: 10, boxes: [[66.8, 4, 79.8, 12.2, 6.2]], text: 'Shops, screens, payment terminals and air conditioning share one building. An attacker could switch off the cooling.' },
   { name: 'Hotel', computer: 11, boxes: [[81.4, 0.6, 91.6, 12.4, 8]], text: 'Room locks, guest Wi-Fi and cameras. An attacker could set off the fire alarm, or silence it.' },
   { name: 'Billboard', computer: -1, boxes: [[89.6, 12.45, 94.8, 13.2, 5.6]], text: 'A large screen beside the road. In this example, no computer controls it.' },
@@ -104,10 +104,10 @@ function drawLab() {
   v.setMachine(null, broken());
 
   let title = 'My lab', words = 'Click a building to look at it. Drag to turn the table, scroll to zoom. Press play to start the attack.';
-  const before = patient() ? 'one day' : `${lab.breaks - lab.attack.find(a => a.to === lab.goal).minute} minutes`;
-  if (broken() && stopped()) { title = 'The attack is stopped'; words = `The ${goal.what} was attacked, but the ${source} computer is cut off and can do nothing more.`; }
-  else if (broken() && kind === 'machine') { title = `The ${goal.what} is under attack`; words = `Its numbers no longer fit together, and the ${source} computer logged in to its computer for the first time ${before} earlier. So it is an attack, not a fault.`; }
-  else if (broken()) { title = `The ${goal.what} is under attack`; words = `A wrong order came from the ${goal.name} computer. The second alert came ${labWhen(lab.breaks)}, because the numbers of the machine no longer fit together.`; }
+  const many = goal.what.endsWith('s'), is = many ? 'are' : 'is', was = many ? 'were' : 'was', before = patient() ? 'one day' : `${lab.breaks - lab.attack.find(a => a.to === lab.goal).minute} minutes`;
+  if (broken() && stopped()) { title = 'The attack is stopped'; words = `The ${goal.what} ${was} attacked, but the ${source} computer is cut off and can do nothing more.`; }
+  else if (broken() && kind === 'machine') { title = `The ${goal.what} ${is} under attack`; words = `The numbers no longer fit together, and the ${source} computer logged in to the ${goal.name} computer for the first time ${before} earlier. So it is an attack, not a fault.`; }
+  else if (broken()) { title = `The ${goal.what} ${is} under attack`; words = `A wrong order came from the ${goal.name} computer. The second alert came ${labWhen(lab.breaks)}, because the numbers of the machine no longer fit together.`; }
   else if (stopped()) { title = `Stopped after ${here.length} computers`; words = `The ${source} computer is cut off. The attacker never reached the ${goal.name} computer.`; }
   else if (labAlarm() && kind === 'trap') { title = `The ${source} computer touched the trap`; words = `Nobody needs the spare computer, so one login is enough for an alert.${patient() ? ' Being patient did not help.' : lab.how === 'other' ? ' The login type does not matter.' : ''}`; }
   else if (labAlarm()) { title = `The ${source} computer is hacked`; words = `It logged in to ${here.length} computers it had never used. The alert came ${labWhen(lab.alert.minute)}, ${lab.alert.minute - LAB_FIRST} minutes after the first one.`; }
